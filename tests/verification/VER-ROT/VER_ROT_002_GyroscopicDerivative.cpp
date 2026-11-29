@@ -114,10 +114,10 @@ protected:
 
     const Eigen::Matrix3d inertia =
         (Eigen::Matrix3d() <<
-             100.0,   0.0,   0.0,
-         0.0, 200.0,   0.0,
-         0.0,   0.0, 300.0
-         ).finished();
+        100.0,  0.0,    0.0,
+        0.0,    200.0,  0.0,
+        0.0,    0.0,    300.0
+        ).finished();
 
     const Eigen::Vector3d torque =
         Eigen::Vector3d::Zero();
@@ -413,6 +413,7 @@ TEST_F(
         std::sqrt(9800.0);
 
     // TODO: Define acceptance tolerance according to test specification.
+    const double initialMagnitudeTolerance = 1e-3;
 
 
     // Initial state
@@ -432,6 +433,14 @@ TEST_F(
 
 
     // TODO: Initial state verification
+    ASSERT_TRUE(std::isfinite(initialAngularMomentumMagnitude));
+
+    ASSERT_NEAR(
+        initialAngularMomentumMagnitude,
+        expectedInitialAngularMomentumMagnitude,
+        initialMagnitudeTolerance);
+
+    ASSERT_GT(initialAngularMomentumMagnitude, 0.0);
 
 
     // Test procedure
@@ -441,11 +450,23 @@ TEST_F(
         angularVelocity =
             propagateAngularVelocity(angularVelocity, dt);
 
+        ASSERT_TRUE(angularVelocity.allFinite())
+            << "Non-finite angular velocity at step " << i + 1;
+
         // TODO: Calculate current angular momentum vector.
+        double angularMomentum =
+            computeAngularMomentum(
+            angularVelocity,
+            inertia);
 
         // TODO: Calculate angular momentum magnitude.
+        double angularMomentumMagnitude =
+            angularMomentum.norm();
 
         // TODO: Verify finite values.
+        ASSERT_TRUE(std::isfinite(angularMomentumMagnitude))
+            << "Non-finite angular momentum magnitude at step " << i + 1;
+
 
         // TODO: Calculate relative angular momentum error.
 
