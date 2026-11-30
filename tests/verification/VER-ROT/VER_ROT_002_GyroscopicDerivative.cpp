@@ -396,7 +396,7 @@ TEST_F(
     RotationalTestFixture,
     AngularMomentumMagnitudeRemainsBounded)
 {
-    GTEST_SKIP() << "Test Case 4 implementation pending.";
+    //GTEST_SKIP() << "Test Case 4 implementation pending.";
 
     // Reference data
 
@@ -414,7 +414,6 @@ TEST_F(
 
     // TODO: Define acceptance tolerance according to test specification.
     const double initialMagnitudeTolerance = 1e-3;
-
 
     // Initial state
 
@@ -454,7 +453,7 @@ TEST_F(
             << "Non-finite angular velocity at step " << i + 1;
 
         // TODO: Calculate current angular momentum vector.
-        double angularMomentum =
+        Eigen::Vector3d angularMomentum =
             computeAngularMomentum(
             angularVelocity,
             inertia);
@@ -467,14 +466,25 @@ TEST_F(
         ASSERT_TRUE(std::isfinite(angularMomentumMagnitude))
             << "Non-finite angular momentum magnitude at step " << i + 1;
 
-
         // TODO: Calculate relative angular momentum error.
+        const double relativeAngularMomentumMagnitudeError =
+            std::abs(angularMomentumMagnitude - initialAngularMomentumMagnitude)
+            / initialAngularMomentumMagnitude;
 
         // TODO: Track maximum relative error.
+        maxRelativeAngularMomentumError =
+            std::max(relativeAngularMomentumMagnitudeError,
+            maxRelativeAngularMomentumError);
     }
 
-
-    // TODO: Verify maximum relative angular momentum error.
+    EXPECT_LT(
+        maxRelativeAngularMomentumError,
+        initialMagnitudeTolerance)
+        << "Maximum relative angular momentum error exceeds tolerance."
+        << "\nMaximum error: "
+        << maxRelativeAngularMomentumError
+        << "\nTolerance:     "
+        << initialMagnitudeTolerance;
 }
 
 
