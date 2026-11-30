@@ -90,7 +90,7 @@ Eigen::Vector3d computeAngularMomentum(
  *
  * GoogleTest creates a new fixture instance for every test case.
  */
-class RotationalTestFixture : public ::testing::Test
+class VER_ROT_002_GyroscopicRotation : public ::testing::Test
 {
 protected:
 
@@ -197,7 +197,7 @@ protected:
 // ============================================================================
 
 TEST_F(
-    RotationalTestFixture,
+    VER_ROT_002_GyroscopicRotation,
     InitialGyroscopicDerivativeMatchesAnalyticalSolution)
 {
     // Reference data
@@ -249,7 +249,7 @@ TEST_F(
 // ============================================================================
 
 TEST_F(
-    RotationalTestFixture,
+    VER_ROT_002_GyroscopicRotation,
     AngularVelocityMatchesIndependentReference)
 {
     // Reference data
@@ -307,7 +307,7 @@ TEST_F(
 // ============================================================================
 
 TEST_F(
-    RotationalTestFixture,
+    VER_ROT_002_GyroscopicRotation,
     RotationalEnergyRemainsBounded)
 {
     // Reference data
@@ -393,7 +393,7 @@ TEST_F(
 // ============================================================================
 
 TEST_F(
-    RotationalTestFixture,
+    VER_ROT_002_GyroscopicRotation,
     AngularMomentumMagnitudeRemainsBounded)
 {
     //GTEST_SKIP() << "Test Case 4 implementation pending.";
