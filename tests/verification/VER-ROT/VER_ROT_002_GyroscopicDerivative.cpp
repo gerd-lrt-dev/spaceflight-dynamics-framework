@@ -493,7 +493,33 @@ TEST_F(
 // ============================================================================
 
 // TODO: Implement quaternion normalization verification.
+TEST_F(
+    VER_ROT_002_GyroscopicRotation,
+    QuaternionNormalizationVerification)
+{
 
+    // Reference data
+
+    constexpr double dt = defaultTimeStep;
+    constexpr int steps  = 1000;
+
+    const double expectedNormalizedQuaternion = 1.0;
+
+    const NormalizedQuaternionTolerance = 1e-2;
+
+    // Initial state
+
+    Eigen::Vector3d angularAcceleration =
+        Eigen::Vector3d::zero();
+
+    Eigen::Vector3d angularVelocity = 
+        initialAngularVelocity;
+
+    Eigen::Vector3d
+
+
+}
+    
 
 // ============================================================================
 // Test Case 6 - Time Step Convergence
