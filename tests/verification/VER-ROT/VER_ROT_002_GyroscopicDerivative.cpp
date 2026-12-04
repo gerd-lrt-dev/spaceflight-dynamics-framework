@@ -133,6 +133,13 @@ protected:
 
     static constexpr double defaultTimeStep = 0.01;
 
+    // Independent DOP853 reference at t = 1 s; see verification specification.
+    const Eigen::Vector3d referenceAngularVelocityAtOneSecond{
+        0.0370354933652774,
+        0.2205184169886715,
+        0.2951675387351000
+    };
+
 
     // ------------------------------------------------------------------------
     // Test initialization
@@ -200,7 +207,6 @@ TEST_F(
     VER_ROT_002_GyroscopicRotation,
     InitialGyroscopicDerivativeMatchesAnalyticalSolution)
 {
-    // Reference data
 
     const Eigen::Vector3d expectedAngularAcceleration{
         -0.06,
@@ -211,16 +217,12 @@ TEST_F(
     constexpr double tolerance = 1e-12;
 
 
-    // Test procedure
-
     const Eigen::Vector3d angularAcceleration =
         physicsSystem->computeAngAcc(
             initialAngularVelocity,
             inertia,
             torque);
 
-
-    // Verification
 
     ASSERT_TRUE(angularAcceleration.allFinite());
 
@@ -252,27 +254,19 @@ TEST_F(
     VER_ROT_002_GyroscopicRotation,
     AngularVelocityMatchesIndependentReference)
 {
-    // Reference data
 
     constexpr double dt = defaultTimeStep;
     constexpr int steps = 100;
 
     constexpr double tolerance = 2e-4;
 
-    const Eigen::Vector3d expectedAngularVelocity{
-        0.0370354933652774,
-        0.2205184169886715,
-        0.2951675387351000
-    };
+    const Eigen::Vector3d& expectedAngularVelocity =
+        referenceAngularVelocityAtOneSecond;
 
-
-    // Initial state
 
     Eigen::Vector3d angularVelocity =
         initialAngularVelocity;
 
-
-    // Test procedure
 
     for (int i = 0; i < steps; ++i)
     {
@@ -283,8 +277,6 @@ TEST_F(
             << "Non-finite angular velocity at step " << i + 1;
     }
 
-
-    // Verification
 
     const double angularVelocityError =
         (angularVelocity - expectedAngularVelocity).norm();
@@ -310,7 +302,6 @@ TEST_F(
     VER_ROT_002_GyroscopicRotation,
     RotationalEnergyRemainsBounded)
 {
-    // Reference data
 
     constexpr double dt = defaultTimeStep;
     constexpr int steps = 1000;
@@ -320,8 +311,6 @@ TEST_F(
 
     constexpr double relativeEnergyTolerance = 3e-3;
 
-
-    // Initial state
 
     Eigen::Vector3d angularVelocity =
         initialAngularVelocity;
@@ -334,8 +323,6 @@ TEST_F(
     double maxRelativeEnergyError = 0.0;
 
 
-    // Initial state verification
-
     ASSERT_TRUE(std::isfinite(initialEnergy));
 
     ASSERT_NEAR(
@@ -345,8 +332,6 @@ TEST_F(
 
     ASSERT_GT(initialEnergy, 0.0);
 
-
-    // Test procedure
 
     for (int i = 0; i < steps; ++i)
     {
@@ -375,8 +360,6 @@ TEST_F(
     }
 
 
-    // Verification
-
     EXPECT_LT(
         maxRelativeEnergyError,
         relativeEnergyTolerance)
@@ -396,9 +379,7 @@ TEST_F(
     VER_ROT_002_GyroscopicRotation,
     AngularMomentumMagnitudeRemainsBounded)
 {
-    //GTEST_SKIP() << "Test Case 4 implementation pending.";
 
-    // Reference data
 
     constexpr double dt = defaultTimeStep;
     constexpr int steps = 1000;
@@ -412,10 +393,9 @@ TEST_F(
     const double expectedInitialAngularMomentumMagnitude =
         std::sqrt(9800.0);
 
-    // TODO: Define acceptance tolerance according to test specification.
-    const double initialMagnitudeTolerance = 1e-3;
+    constexpr double initialMagnitudeTolerance = 1e-12;
+    constexpr double relativeAngularMomentumTolerance = 1e-3;
 
-    // Initial state
 
     Eigen::Vector3d angularVelocity =
         initialAngularVelocity;
@@ -431,7 +411,9 @@ TEST_F(
     double maxRelativeAngularMomentumError = 0.0;
 
 
-    // TODO: Initial state verification
+    ASSERT_TRUE(initialAngularMomentum.allFinite());
+    EXPECT_TRUE(initialAngularMomentum.isApprox(expectedInitialAngularMomentum,
+                                             initialMagnitudeTolerance));
     ASSERT_TRUE(std::isfinite(initialAngularMomentumMagnitude));
 
     ASSERT_NEAR(
@@ -442,8 +424,6 @@ TEST_F(
     ASSERT_GT(initialAngularMomentumMagnitude, 0.0);
 
 
-    // Test procedure
-
     for (int i = 0; i < steps; ++i)
     {
         angularVelocity =
@@ -452,26 +432,23 @@ TEST_F(
         ASSERT_TRUE(angularVelocity.allFinite())
             << "Non-finite angular velocity at step " << i + 1;
 
-        // TODO: Calculate current angular momentum vector.
-        Eigen::Vector3d angularMomentum =
+        const Eigen::Vector3d angularMomentum =
             computeAngularMomentum(
             angularVelocity,
             inertia);
 
-        // TODO: Calculate angular momentum magnitude.
-        double angularMomentumMagnitude =
+        const double angularMomentumMagnitude =
             angularMomentum.norm();
 
-        // TODO: Verify finite values.
+        ASSERT_TRUE(angularMomentum.allFinite())
+            << "Non-finite angular momentum at step " << i + 1;
         ASSERT_TRUE(std::isfinite(angularMomentumMagnitude))
             << "Non-finite angular momentum magnitude at step " << i + 1;
 
-        // TODO: Calculate relative angular momentum error.
         const double relativeAngularMomentumMagnitudeError =
             std::abs(angularMomentumMagnitude - initialAngularMomentumMagnitude)
             / initialAngularMomentumMagnitude;
 
-        // TODO: Track maximum relative error.
         maxRelativeAngularMomentumError =
             std::max(relativeAngularMomentumMagnitudeError,
             maxRelativeAngularMomentumError);
@@ -479,12 +456,12 @@ TEST_F(
 
     EXPECT_LT(
         maxRelativeAngularMomentumError,
-        initialMagnitudeTolerance)
+        relativeAngularMomentumTolerance)
         << "Maximum relative angular momentum error exceeds tolerance."
         << "\nMaximum error: "
         << maxRelativeAngularMomentumError
         << "\nTolerance:     "
-        << initialMagnitudeTolerance;
+        << relativeAngularMomentumTolerance;
 }
 
 
@@ -492,40 +469,111 @@ TEST_F(
 // Test Case 5 - Quaternion Normalization
 // ============================================================================
 
-// TODO: Implement quaternion normalization verification.
 TEST_F(
     VER_ROT_002_GyroscopicRotation,
     QuaternionNormalizationVerification)
 {
-
-    // Reference data
-
     constexpr double dt = defaultTimeStep;
-    constexpr int steps  = 1000;
+    constexpr int steps = 1000;
+    constexpr double expectedQuaternionNorm = 1.0;
+    constexpr double quaternionNormTolerance = 1e-12;
 
-    const double expectedNormalizedQuaternion = 1.0;
+    Eigen::Vector3d angularVelocity = initialAngularVelocity;
+    Eigen::Quaterniond attitude = initialAttitude;
 
-    const NormalizedQuaternionTolerance = 1e-2;
+    ASSERT_TRUE(attitude.coeffs().allFinite());
+    ASSERT_TRUE(std::isfinite(attitude.norm()));
 
-    // Initial state
+    double maxQuaternionNormError =
+        std::abs(attitude.norm() - expectedQuaternionNorm);
 
-    Eigen::Vector3d angularAcceleration =
-        Eigen::Vector3d::zero();
+    for (int i = 0; i < steps; ++i)
+    {
+        angularVelocity = propagateAngularVelocity(angularVelocity, dt);
 
-    Eigen::Vector3d angularVelocity = 
-        initialAngularVelocity;
+        ASSERT_TRUE(angularVelocity.allFinite())
+            << "Non-finite angular velocity at step " << i + 1;
 
-    Eigen::Vector3d
+        // Match the production spacecraft update: propagate attitude with updated omega.
+        attitude = physicsSystem->computeAttitude(attitude, angularVelocity, dt);
 
+        ASSERT_TRUE(attitude.coeffs().allFinite())
+            << "Non-finite quaternion at step " << i + 1;
 
+        const double quaternionNorm = attitude.norm();
+
+        ASSERT_TRUE(std::isfinite(quaternionNorm))
+            << "Non-finite quaternion norm at step " << i + 1;
+
+        maxQuaternionNormError = std::max(
+            maxQuaternionNormError,
+            std::abs(quaternionNorm - expectedQuaternionNorm));
+    }
+
+    EXPECT_LT(maxQuaternionNormError, quaternionNormTolerance)
+        << "Maximum quaternion norm error exceeds tolerance."
+        << "\nMaximum error: " << maxQuaternionNormError
+        << "\nTolerance:     " << quaternionNormTolerance;
 }
-    
+
 
 // ============================================================================
 // Test Case 6 - Time Step Convergence
 // ============================================================================
 
-// TODO: Implement time step convergence verification.
+TEST_F(
+    VER_ROT_002_GyroscopicRotation,
+    SmallerTimestepReducesError)
+{
+    constexpr double timeSteps[] = {0.020, 0.010, 0.005};
+    constexpr int stepCounts[] = {50, 100, 200};
+    constexpr double minimumErrorRatio = 0.40;
+    constexpr double maximumErrorRatio = 0.60;
+
+    double errors[3] = {};
+
+    for (int run = 0; run < 3; ++run)
+    {
+        const double dt = timeSteps[run];
+        Eigen::Vector3d angularVelocity = initialAngularVelocity;
+
+        SCOPED_TRACE(::testing::Message() << "dt = " << dt);
+
+        for (int i = 0; i < stepCounts[run]; ++i)
+        {
+            angularVelocity = propagateAngularVelocity(angularVelocity, dt);
+
+            ASSERT_TRUE(angularVelocity.allFinite())
+                << "Non-finite angular velocity at step " << i + 1;
+        }
+
+        errors[run] =
+            (angularVelocity - referenceAngularVelocityAtOneSecond).norm();
+
+        ASSERT_TRUE(std::isfinite(errors[run]));
+        ASSERT_GT(errors[run], 0.0);
+    }
+
+    EXPECT_LT(errors[1], errors[0])
+        << "Reducing dt from 0.020 s to 0.010 s must reduce the error.";
+
+    EXPECT_LT(errors[2], errors[1])
+        << "Reducing dt from 0.010 s to 0.005 s must reduce the error.";
+
+    // Forward Euler is first order: halving dt should approximately halve the error.
+    for (int run = 1; run < 3; ++run)
+    {
+        SCOPED_TRACE(::testing::Message()
+            << "dt = " << timeSteps[run]
+            << ", coarse error = " << errors[run - 1]
+            << ", fine error = " << errors[run]);
+
+        const double errorRatio = errors[run] / errors[run - 1];
+
+        EXPECT_GT(errorRatio, minimumErrorRatio);
+        EXPECT_LT(errorRatio, maximumErrorRatio);
+    }
+}
 
 
 } // namespace VER_ROT_002
