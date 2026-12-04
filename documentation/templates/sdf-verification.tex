@@ -1,0 +1,59 @@
+% SPDX-License-Identifier: MIT
+% Copyright (C) 2026 Spaceflight Dynamics Framework contributors
+% Pandoc template; build with XeLaTeX via generate_report.py.
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=22mm,top=25mm,bottom=25mm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{unicode-math}
+\defaultfontfeatures{Scale=MatchLowercase}
+\defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\IfFontExistsTF{Liberation Serif}{\setmainfont{Liberation Serif}}{\setmainfont{Latin Modern Roman}}
+\IfFontExistsTF{Lato}{\setsansfont{Lato}}{\setsansfont{Latin Modern Sans}}
+\IfFontExistsTF{DejaVu Sans Mono}{\setmonofont{DejaVu Sans Mono}}{\setmonofont{Latin Modern Mono}}
+\setmathfont{STIXTwoMath-Regular.otf}
+\usepackage{microtype,parskip,xcolor,fancyhdr,fvextra,lastpage,titlesec,needspace}
+\usepackage{longtable,booktabs,array,calc,etoolbox}
+\usepackage{graphicx}
+\usepackage{hyperref,bookmark,xurl}
+\definecolor{SDFNavy}{HTML}{17324D}
+\definecolor{SDFGray}{HTML}{516479}
+\hypersetup{colorlinks=true,linkcolor=SDFNavy,urlcolor=SDFNavy,pdftitle={$document-id$ — $title$},pdfcreator={SDF report generator}}
+\urlstyle{same}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\sffamily\bfseries\color{SDFNavy} SPACEFLIGHT DYNAMICS FRAMEWORK}
+\fancyhead[R]{\small\sffamily\color{SDFGray} $document-id$}
+\fancyfoot[L]{\small\sffamily\color{SDFGray} Verification specification$if(issue)$ · $issue$$endif$}
+\fancyfoot[R]{\small\sffamily\color{SDFGray} \thepage\ / \pageref*{LastPage}}
+\renewcommand{\headrulewidth}{0.5pt}
+\renewcommand{\footrulewidth}{0.4pt}
+\setlength{\headheight}{16pt}
+\titleformat{\section}{\needspace{8\baselineskip}\Large\sffamily\bfseries\color{SDFNavy}}{}{0pt}{}
+\titleformat{\subsection}{\needspace{4\baselineskip}\large\sffamily\bfseries\color{SDFNavy}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{2ex}{1ex}
+\titlespacing*{\subsection}{0pt}{1.7ex}{0.5ex}
+\DefineVerbatimEnvironment{verbatim}{Verbatim}{breaklines=true,breakanywhere=true,fontsize=\small,formatcom=\color{SDFNavy}}
+\setlength{\emergencystretch}{5em}
+\tolerance=2500
+\setlength{\LTpre}{5pt}
+\setlength{\LTpost}{5pt}
+\setlength{\tabcolsep}{6pt}
+\renewcommand{\arraystretch}{1.2}
+\AtBeginEnvironment{longtable}{\small}
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\providecommand{\pandocbounded}[1]{#1}
+\setcounter{secnumdepth}{-1}
+\setcounter{tocdepth}{1}
+\begin{document}
+\thispagestyle{fancy}
+{\sffamily\color{SDFGray}\small\bfseries TECHNICAL VERIFICATION SPECIFICATION\par}
+\vspace{5pt}
+{\sffamily\color{SDFNavy}\bfseries\fontsize{25}{29}\selectfont $document-id$\par}
+\vspace{3pt}
+{\sffamily\color{SDFNavy}\bfseries\Large $title$\par}
+\vspace{5pt}
+{\sffamily\color{SDFGray} $project-label$$if(issue)$ \quad | \quad $issue$$endif$$if(revision)$ \quad | \quad Rev. $revision$$endif$$if(status)$ \quad | \quad $status$$endif$\par}
+\vspace{8pt}
+\tableofcontents
+$body$
+\end{document}
