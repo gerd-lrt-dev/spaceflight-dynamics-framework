@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-<b>An open-source C++ framework for spacecraft simulation, guidance, navigation and control.</b>
+<b>An open-source C++ framework for spacecraft dynamics, numerical simulation and scientific research.</b>
 </p>
 
 <p align="center">
@@ -23,14 +23,10 @@ Rather than focusing on a single simulation, SDF provides reusable
 building blocks for 6-DOF spacecraft dynamics, propulsion, guidance, 
 navigation, control, telemetry and visualization.
 
-Its mission is to provide a platform where aerospace enthusiasts,
-students, researchers and developers can learn, experiment and develop
-modern aerospace software while following clean software engineering
-principles.
-
-SDF is **not just a simulation**. It is intended to become an extensible
-platform for education, experimentation and scientific research in
-spacecraft dynamics and aerospace software engineering.
+SDF provides a transparent, extensible environment for education,
+engineering and reproducible scientific investigations. Its development
+combines documented physical models, systematic verification and
+research-driven software engineering.
 
 ------------------------------------------------------------------------
 
@@ -93,23 +89,24 @@ https://www.aerospace-simulation.dev/simulation/architecture/
 
 ## 🔬 Scientific Vision
 
-SDF is intended to become an experimental environment for aerospace
-research.
+SDF is evolving into a research-driven simulation framework, with an
+initial scientific focus on nonlinear spacecraft dynamics in multi-body
+gravitational environments.
 
-Research topics include:
+Research directions include:
 
--   optimal control
--   GNC
--   adaptive controllers
--   numerical integration
--   simulation stability
--   spacecraft dynamics
--   optimization
--   telemetry analysis
--   controller benchmarking
--   rigid-body dynamics
--   attitude dynamics
--   spacecraft simulation validation
+- Orbital stability and gravitational perturbations in the Earth–Moon system
+- Numerical accuracy, model fidelity and long-term predictability
+- Sensitivity of trajectories to initial conditions and model uncertainties
+- Coupled translational and rotational spacecraft dynamics
+
+Scientific Reports (SR) document research questions, methods, results and
+limitations. Verification establishes numerical and mathematical correctness;
+scientific studies build on that foundation to investigate physical behavior.
+
+Future development is guided by scientific questions and the capabilities
+required to address them. These research directions are planned, not claims
+of completed research or implemented functionality.
 
 ------------------------------------------------------------------------
 
@@ -176,16 +173,16 @@ The Spaceflight Dynamics Framework follows an incremental development strategy. 
   <i>SDF development roadmap and release strategy</i>
 </p>
 
-The long-term vision is to extend the existing 6-DOF simulation core with:
+| Release | Development focus |
+| --- | --- |
+| SDF Light v0.1 | Verified 6-DOF simulation core and release qualification |
+| SDF Light v0.2 | RK4 integration, extended verification and initial Scientific Report |
+| SDF v1.0 | Multi-Body Dynamics Foundation: generalized gravitational dynamics, initially demonstrated in the Earth–Moon–spacecraft system |
+| SDF v1.x | Research-driven extensions for nonlinear dynamics, stability analysis and higher-fidelity models |
 
-- orbital mechanics
-- advanced GNC algorithms
-- ROS2 integration
-- replay & telemetry analysis
-- controller benchmarking
-- planetary mission scenarios
-- advanced sensor models
-- environmental models
+The v1.0 milestone establishes the mathematical and computational foundation
+for multi-body research. Subsequent extensions will be selected according to
+scientific need rather than feature count.
 
 ------------------------------------------------------------------------
 
@@ -270,7 +267,9 @@ https://www.aerospace-simulation.dev/team/
 
 Whether you're an experienced aerospace engineer, a software developer, a researcher, a student or simply curious about spacecraft simulation — contributions are always welcome.
 
-SDF is an interdisciplinary project, and contributing means much more than writing code. There are many ways to get involved:
+SDF is an interdisciplinary project, and contributing means much more than writing code. Scientific exchange and academic collaboration are welcome, including independent verification, reproducible studies and the development of research questions.
+
+There are many ways to get involved:
 
 - develop new simulation models
 - validate and benchmark physical models
