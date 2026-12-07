@@ -149,3 +149,73 @@ These tolerances allow floating-point accumulation over 100 steps without maskin
 - Align final heading structure and filename with the existing T08 Markdown specification.
 
 No verification execution or pass status is claimed by this specification.
+
+## 8. Implementation review — executable reference adaptation
+
+The original tables above describe an ideal constant-thrust reference using
+standard gravity 9.80665 m/s². They are retained for traceability, but are
+**not the executable reference** for the current production configuration.
+
+The production main engine uses 9.81 m/s² and starts with zero actual thrust.
+A zero time constant is not supported (EngineConfig accepts 0.05–3 s).
+The tests retain the specified target thrusts, Isp, initial masses, step and
+duration and use the minimum valid time constant of 0.05 s. No preconditioning
+fuel is consumed or silently reset. For step k, independently calculate:
+
+- F_k = F_target (1 - exp(-k dt / tau))
+- q_k = F_k / (Isp * 9.81)
+- C_n = F_target dt / (Isp * 9.81) [n - r(1-r^n)/(1-r)], r = exp(-dt/tau)
+- m_f,n = m_f,0 - C_n (before depletion)
+
+For multiple main engines, the percentage command operates both at their
+configured maximum target; both draw from tank ID 0. Individual flow is
+checked directly on production engine instances, and aggregate flow, fuel
+mass and signed vector force are checked through spacecraft. TC03 has two
+registered tests for this reason.
+
+The spacecraft constructor does not expose a gravity-off configuration.
+TC02 and TC05 therefore isolate the thrust contribution by subtracting the
+independently evaluated central gravity at the pre-step position from the
+observed velocity increment divided by dt. The reference gravitational
+parameter is 1.635 * 1737400² m³/s², matching the documented production
+environment convention. The initial MCI state is (1837400,0,0) m and
+(0,100,0) m/s; attitude is identity and engine positions are zero.
+
+TC05 uses the analytical **pre-step** mass for acceleration because
+updateStep samples mass before updating propulsion. Post-step total mass
+is checked separately against dry mass plus actual remaining fuel. The
+initial state mass must also be consistent. The nominal constant-thrust
+acceleration table is not used as a transient reference.
+
+TC04 uses the same transient law and clamps the independent expected
+consumption at remaining fuel. The impulse budget assertion requires
+step-average delivered force times dt not to exceed available propellant
+times Isp * 9.81. This does not select an internal fractional-burn algorithm.
+Fully depleted subsequent steps require zero thrust and zero flow.
+The partial-step policy remains subject to maintainer review; failure is
+not waived.
+
+### Static review findings (not test execution results)
+
+- spacecraft::setDefaultValues initializes a separate totalMass member
+  rather than StateVector::totalMass; getTotalMass reads the latter.
+- spacecraft::updateStep updates StateVector::totalMass before propulsion,
+  leaving the post-step mass potentially one consumption step behind.
+- Thrust::updatePropulsion returns when all tanks are empty without clearing
+  previous thrust/flow; it also clamps fuel without scaling partial-step
+  thrust. TC04 intentionally exposes these discrepancies.
+
+No production fixes, tolerance relaxation or PASS claims are included.
+The original absolute tolerances are retained. The reference adaptations and
+depletion criterion require technical review before final acceptance.
+
+### Reproduction
+
+```bash
+cmake -S . -B build-tests -DBUILD_FRONTEND=OFF
+cmake --build build-tests --parallel
+ctest --test-dir build-tests --output-on-failure -R VER_MASS_001
+```
+
+Six integrated/reference tests and three isolated T20 tank tests are registered
+through the existing verification target. Execution remains pending.

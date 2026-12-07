@@ -6,6 +6,7 @@ add_executable(
     VER-ROT/VER_ROT_001_AxisTorque.cpp
     VER-ROT/VER_ROT_002_GyroscopicDerivative.cpp
 
+    VER-MASS/VER_MASS_001_FuelConsumption.cpp
     VER-MASS/VER_MASS_001A_FuelTankBoundaries.cpp
 
     VER-NUM/VER_NUM_001A_TranslationConvergence.cpp

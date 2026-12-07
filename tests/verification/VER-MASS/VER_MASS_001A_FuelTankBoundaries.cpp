@@ -1,32 +1,43 @@
 /**
  * @file VER_MASS_001A_FuelTankBoundaries.cpp
- * @brief Contributor scaffold for deterministic FuelTank boundary verification.
- *
- * @details
- * This verification is part of T20 / issue #89 and supports VER-MASS-001.
- * It isolates the FuelTank data model from the complete propulsion pipeline.
- *
- * Verify positive consumption, ignored non-positive consumption requests,
- * depletion clamping, fill ratio and empty-state behavior.
- *
- * Keep this test intentionally small. Engine mass flow and spacecraft mass
- * propagation belong to the parent verification issue and are out of scope
- * here.
+ * @brief T20 / #89: isolated production FuelTank boundary verification.
  */
-
 #include <gtest/gtest.h>
-
 #include "Thrust/FueltankStruct.h"
 
-// TODO(#89):
-// 1. Create a FuelTank with simple capacity/mass values.
-// 2. Verify a known positive consume() request.
-// 3. Verify zero and negative consume() requests leave mass unchanged.
-// 4. Verify over-consumption clamps mass to zero.
-// 5. Verify fillRatio() and empty().
-// 6. Keep each expectation easy to diagnose.
-//
-// Suggested test names:
-// TEST(VER_MASS_001A_FuelTankBoundaries, ConsumesKnownMass)
-// TEST(VER_MASS_001A_FuelTankBoundaries, IgnoresNonPositiveConsumption)
-// TEST(VER_MASS_001A_FuelTankBoundaries, ClampsAtEmptyTank)
+namespace
+{
+FuelTank makeTank()
+{
+    return FuelTank{0, "Test tank", "Propulsion", 20.0, 10.0};
+}
+}
+
+TEST(VER_MASS_001A_FuelTankBoundaries, ConsumesKnownMass)
+{
+    auto tank = makeTank();
+    tank.consume(2.5);
+    EXPECT_DOUBLE_EQ(tank.mass, 7.5);
+    EXPECT_DOUBLE_EQ(tank.fillRatio(), 0.375);
+    EXPECT_FALSE(tank.empty());
+}
+
+TEST(VER_MASS_001A_FuelTankBoundaries, IgnoresNonPositiveConsumption)
+{
+    auto tank = makeTank();
+    tank.consume(0.0);
+    EXPECT_DOUBLE_EQ(tank.mass, 10.0);
+    tank.consume(-2.0);
+    EXPECT_DOUBLE_EQ(tank.mass, 10.0);
+}
+
+TEST(VER_MASS_001A_FuelTankBoundaries, ClampsAtEmptyTank)
+{
+    auto tank = makeTank();
+    tank.consume(12.0);
+    EXPECT_DOUBLE_EQ(tank.mass, 0.0);
+    EXPECT_TRUE(tank.empty());
+    EXPECT_DOUBLE_EQ(tank.fillRatio(), 0.0);
+    tank.consume(1.0);
+    EXPECT_DOUBLE_EQ(tank.mass, 0.0);
+}
