@@ -14,7 +14,7 @@ void spacecraft::setDefaultValues()
 {
     spacecraftIntegrity = 1.0;
     spacecraftState_ = SpacecraftState::Operational;
-    totalMass = spacecraftConfig_.emptyMass + spacecraftConfig_.fuelM;
+    state_.totalMass = spacecraftConfig_.emptyMass + spacecraftConfig_.fuelM;
 
     // Mission reference frames are required for derived frame state
     initializeMissionFrames(0.0);
@@ -217,8 +217,8 @@ void spacecraft::applyLandingDamage(double impactVelocity)
 {
     double KE(0), KEref(0), damageInPercent(0);
 
-    KEref   = spacemath::kineticEnergy(totalMass, spacecraftConfig_.safeVelocity);
-    KE      = spacemath::kineticEnergy(totalMass, impactVelocity);
+    KEref   = spacemath::kineticEnergy(state_.totalMass, spacecraftConfig_.safeVelocity);
+    KE      = spacemath::kineticEnergy(state_.totalMass, impactVelocity);
 
     damageInPercent = KE / KEref;
 
