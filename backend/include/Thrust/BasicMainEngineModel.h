@@ -4,6 +4,7 @@
 #include "Thrust/EngineConfig.h"
 #include "Thrust/EngineType.h"
 #include "Thrust/ME_thrustState.h"
+#include "environmentConfig.h"
 
 #include <iostream>
 #include <eigen3/Eigen/Dense>
@@ -161,6 +162,7 @@ public:
 private:
     EngineConfig engineConfig_;      ///< [-] Configuration parameters for a spacecraft engine.
     ME_ThrustState ME_thrustState_;  ///< [-] Dynamic state of the engine thrust.
+    EnvironmentConfig envConfig_{};  ///< [-] Environmental constants used by the propulsion model.
 
     // -------------------------------------------------------------------------
     // Private setter functions

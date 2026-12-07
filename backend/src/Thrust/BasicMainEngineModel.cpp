@@ -26,7 +26,7 @@ void basicMainEngineModel::updateThrust(const double &dt)
     {
         ME_thrustState_.current += (1 - exp(-dt / engineConfig_.timeConstant)) * (ME_thrustState_.target - ME_thrustState_.current);
 
-        ME_thrustState_.consumptionRate = calcMassFlow(ME_thrustState_.current, engineConfig_.Isp, 9.81);
+        ME_thrustState_.consumptionRate = calcMassFlow(ME_thrustState_.current, engineConfig_.Isp, envConfig_.earthGravity);
     }
     else
     {
