@@ -15,6 +15,7 @@
 #include <vector>
 
 #include "spacecraft.h"
+#include "environmentConfig.h"
 #include "Thrust/BasicMainEngineModel.h"
 
 namespace
@@ -22,7 +23,10 @@ namespace
 constexpr double kDry = 100.0;
 constexpr double kFuel = 20.0;
 constexpr double kIsp = 100.0;
-constexpr double kG0 = 9.81; // Production main-engine flow convention.
+// Independent, frozen acceptance reference for EnvironmentConfig::earthGravity.
+// B15 / #95: production engines must consume the central constant; this
+// reference must not follow an unintended change in that configuration.
+constexpr double kG0 = 9.81;
 constexpr double kA = 98.0665;
 constexpr double kB = 49.03325;
 constexpr double kDt = 0.1;
@@ -127,6 +131,13 @@ Eigen::Vector3d thrustAcceleration(spacecraft& vehicle,
     return (vehicle.MCI_getVelocity() - preVelocity) / kDt - gravity;
 }
 } // namespace
+
+TEST(VER_MASS_001_FuelConsumption, EnvironmentGravityMatchesReferenceConvention)
+{
+    const EnvironmentConfig environment{};
+    EXPECT_DOUBLE_EQ(environment.earthGravity, kG0)
+        << "Central Earth gravity convention changed; review reference dataset.";
+}
 
 TEST(VER_MASS_001_FuelConsumption, TC01_ConstantEngineOperation)
 {

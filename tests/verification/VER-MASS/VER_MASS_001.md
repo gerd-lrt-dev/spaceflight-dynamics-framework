@@ -219,3 +219,20 @@ ctest --test-dir build-tests --output-on-failure -R VER_MASS_001
 
 Six integrated/reference tests and three isolated T20 tank tests are registered
 through the existing verification target. Execution remains pending.
+
+### Central gravity convention — B15 (#95)
+
+The main-engine mass-flow call currently duplicates the Earth gravity literal,
+whereas the RCS model reads EnvironmentConfig::earthGravity. B15 tracks the
+production correction. The acceptance reference retains the independently
+specified value 9.81 m/s², and an additional GoogleTest explicitly checks the
+central configuration against that value. Deriving all expected values directly
+from the production constant would conceal an unintended change to the physical
+baseline. After B15, both engine models must use the centralized constant;
+no change to its numerical value is proposed. A passing numerical test alone
+cannot distinguish a hard-coded identical literal from the configuration member;
+the B15 implementation also requires source review.
+
+The additional configuration test brings the total VER-MASS test count to ten
+(seven parent/reference tests and three T20 tank tests). Build and execution
+remain pending.
