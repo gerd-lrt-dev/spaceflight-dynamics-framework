@@ -135,8 +135,8 @@ customSpacecraft jsonConfigReader::parseLander(const nlohmann::json& j)
     // -------------------------
     // Base lander properties
     // -------------------------
-    lander.emptyMass    = j.at("emptyMass").get<double>();
-    lander.fuelM        = j.at("fuelM").get<double>();
+    j.at("emptyMass").get<double>() > 0.0 ? lander.emptyMass = j.at("emptyMass").get<double>() : lander.emptyMass = 1.0;
+    j.at("fuelM").get<double>() >= 0.0 ? lander.fuelM = j.at("fuelM").get<double>() : lander.fuelM = 0.0;
     lander.centerOfMass = j.at("centerOfMass").get<Eigen::Vector3d>();
 
     lander.SBF_inertia = Eigen::Vector3d(j.at("Ixx").get<double>(), j.at("Iyy").get<double>(), j.at("Izz").get<double>()).asDiagonal();
