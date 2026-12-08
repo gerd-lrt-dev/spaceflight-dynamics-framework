@@ -270,9 +270,6 @@ void spacecraft::updateStep(double dt)
     // Update time systems are running
     time += dt;
 
-    // Update mass data
-    updateTotalMassOnFuelReduction(spacecraftConfig_.emptyMass, requestTotalFuelMass());
-
     // Update propulsion systems
     thrustOrchestration.updatePropulsion(dt);
 
@@ -311,6 +308,9 @@ void spacecraft::updateStep(double dt)
 
     // Update integrity
     updateSpacecraftIntegrity();
+
+    // Update mass data
+    updateTotalMassOnFuelReduction(spacecraftConfig_.emptyMass, requestTotalFuelMass());
 }
 
 void spacecraft::updateSpacecraftIntegrity()
