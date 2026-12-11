@@ -194,31 +194,38 @@ void Thrust::turnOffAllEngines()
 
 void Thrust::updatePropulsion(double dt)
 {
-    if (getFuelMassOfAllTanks() > 0.0)
+    for (auto& model : models_)
     {
-        // Update thrust for all engines
-        for (int i = 0; i < models_.size(); ++i)
+        const double availableFuelMass =
+            getFuelMassOfSpecificTank(model->getTankID());
+
+        // TODO: Funktion implementieren
+        const double requestedFuelMass =
+            model->getRequestedFuelConsumption() * dt;
+
+        const double propellantAvailabilityFactor =
+            requestedFuelMass > 0.0
+                ? std::clamp(
+                      availableFuelMass / requestedFuelMass,
+                      0.0,
+                      1.0)
+                : (availableFuelMass > 0.0 ? 1.0 : 0.0);
+
+        // Update actual thrust
+        model->updateThrust(dt, propellantAvailabilityFactor);
+
+        // Update actual torque
+        model->updateTorque();
+
+        // Consume actual fuel demand
+        for (auto& tank : tanks_)
         {
-            // Update thrust
-            models_[i]->updateThrust(dt);
-
-            // Update torque
-            models_[i]->updateTorque();
-
-            // Update fuel reduction
-            for (auto& tank : tanks_)
+            if (tank.id == model->getTankID())
             {
-                if (tank.id == models_[i]->getTankID())
-                {
-                    tank.consume(models_[i]->getFuelConsumption() * dt);
-                    break;
-                }
+                tank.consume(model->getFuelConsumption() * dt);
+                break;
             }
         }
-    }
-    else
-    {
-        return;
     }
 }
 
@@ -227,7 +234,7 @@ Eigen::Vector3d Thrust::getTargetThrust(EngineType engine) const
 {
     Eigen::Vector3d     total{0.0, 0.0, 0.0};
     Eigen::Vector3d     dir{0.0, 0.0, 0.0};
-    double      thrust(0.0);
+    double              thrust(0.0);
 
     for (const auto& model : models_)
     {
@@ -266,7 +273,7 @@ Eigen::Vector3d Thrust::getCurrentThrustOfAllEngines() const
 {
     Eigen::Vector3d     total{0.0, 0.0, 0.0};
     Eigen::Vector3d     dir{0.0, 0.0, 0.0};
-    double      thrust(0.0);
+    double              thrust(0.0);
 
     for (const auto& model : models_)
     {
@@ -283,7 +290,7 @@ Eigen::Vector3d Thrust::getCurrentThrustInPercentage(EngineType engine) const
 {
     Eigen::Vector3d     total{0.0, 0.0, 0.0};
     Eigen::Vector3d     dir{0.0, 0.0, 0.0};
-    double      thrustInPercentage(0.0);
+    double              thrustInPercentage(0.0);
 
 
         for (const auto& model : models_)
@@ -425,4 +432,9 @@ double Thrust::getFuelMassOfAllTanks() const
     return fuelMassOfAllTanks;
 }
 
+double Thrust::getFuelMassOfSpecificTank(int tankID) const
+{
+    if (tankID >= 0 && tankID <= tanks_.max_size()) return tanks_[tankID].mass;
 
+    return 0.0;
+}

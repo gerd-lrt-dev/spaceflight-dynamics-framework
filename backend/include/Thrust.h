@@ -334,6 +334,14 @@ public:
     double getFuelMassOfAllTanks() const;
 
     /**
+     * @brief Computes the remaining fuel mass of a specific tank.
+     *
+     * @param tankID - ID of requestet tank
+     * @return Tank masses [kg]
+     */
+    double getFuelMassOfSpecificTank(int tankID) const;
+
+    /**
      * @brief Returns access to all fuel tanks of the spacecraft.
      *
      * Provides a read-only reference to the internal list of fuel tanks.

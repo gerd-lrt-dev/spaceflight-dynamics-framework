@@ -193,8 +193,8 @@ TEST(VER_MASS_001_FuelConsumption, TC03_IndividualEngineFlows)
     for (int step = 1; step <= kSteps; ++step)
     {
         SCOPED_TRACE(::testing::Message() << "TC03 individual step " << step);
-        a.updateThrust(kDt);
-        b.updateThrust(kDt);
+        a.updateThrust(kDt, 1.0);
+        b.updateThrust(kDt, 1.0);
         EXPECT_NEAR(a.getFuelConsumption(), expectedFlow(kA, step), kFlowTol);
         EXPECT_NEAR(b.getFuelConsumption(), expectedFlow(kB, step), kFlowTol);
     }

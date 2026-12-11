@@ -9,7 +9,7 @@ public:
 
     virtual             ~IThrustModel() = default;
 
-    virtual void        updateThrust(const double &dt) = 0;
+    virtual void        updateThrust(const double &dt, const double &propellantAvailabilityFactor) = 0;
 
     virtual void        updateTorque() = 0;
 
@@ -36,6 +36,8 @@ public:
     virtual Eigen::Vector3d     getEnginePosition() const = 0;
 
     virtual double      getFuelConsumption() const = 0;
+
+    virtual double      getRequestedFuelConsumption() const = 0;
 
     virtual double      getTankID() const = 0;
 

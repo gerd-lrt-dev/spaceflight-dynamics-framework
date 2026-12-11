@@ -106,7 +106,7 @@ public:
      *
      * @param dt Discrete simulation time step [s].
      */
-    void updateThrust(const double& dt) override;
+    void updateThrust(const double& dt, const double &propellantAvailabilityFactor) override;
 
     /**
      * @brief Updates the Torque provided by one single RCS Thruster.
@@ -247,6 +247,12 @@ public:
      * @return Fuel consumption rate [kg/s].
      */
     double getFuelConsumption() const override;
+
+    /**
+     * @brief Getter function for requested fuel consumption based on target thrust
+     * @return ///< [kg / s] Requested fuel consumption
+     */
+    double getRequestedFuelConsumption() const override;
 
     /**
      * @brief Returns the identifier of the assigned fuel tank.
@@ -427,7 +433,7 @@ private:
      */
     double calcMassFlow(const double& currentThrust,
                         const double& Isp,
-                        const double& earthGravity);
+                        const double& earthGravity) const;
 };
 
 #endif // BASICRCSMODEL_H

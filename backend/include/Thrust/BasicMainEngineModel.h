@@ -44,7 +44,7 @@ public:
      *
      * @param dt  Time step in seconds.
      */
-    void updateThrust(const double &dt) override;
+    void updateThrust(const double &dt, const double &propellantAvailabilityFactor) override;
 
     /**
      * @brief Updates the Torque provided by main engine.
@@ -146,6 +146,12 @@ public:
     double getFuelConsumption() const override;
 
     /**
+     * @brief Getter function for requested fuel consumption based on target thrust
+     * @return ///< [kg / s] Requested fuel consumption
+     */
+    double getRequestedFuelConsumption() const override;
+
+    /**
      * @brief Getter function for tank ID
      * @return tank id as integer
      *
@@ -182,5 +188,5 @@ private:
      * @param earthGravity      ///<[m/s^2] Normal earth gravity
      * @return                  ///<[kg/s] Mass flow rate
      */
-    double calcMassFlow(const double &currenThrust, const double &Isp, const double &earthGravity);
+    double calcMassFlow(const double &currenThrust, const double &Isp, const double &earthGravity) const;
 };
