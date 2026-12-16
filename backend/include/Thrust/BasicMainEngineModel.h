@@ -170,8 +170,14 @@ public:
     double getFuelConsumption() const override;
 
     /**
-     * @brief Getter function for requested fuel consumption based on target thrust
-     * @return ///< [kg / s] Requested fuel consumption
+     * @brief Returns the requested mass flow rate based on nominal thrust.
+     *
+     * Represents the propellant demand for unrestricted operation during
+     * the current simulation step.
+     *
+     * @pre updateActuatorState() has been called for the current simulation step.
+     *
+     * @return Requested mass flow rate [kg/s].
      */
     double getRequestedFuelConsumption() const override;
 
