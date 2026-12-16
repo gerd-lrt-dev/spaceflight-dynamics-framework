@@ -18,7 +18,7 @@ void spacecraft::setDefaultValues()
     // Initialize start mass
     double fuelMass = 0.0;
 
-    for (auto &tank : spacecraftConfig_.tanks_)
+    for (const auto &tank : spacecraftConfig_.tanks_)
     {
         fuelMass += tank.mass;
     }
