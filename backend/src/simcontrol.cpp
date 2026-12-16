@@ -91,7 +91,7 @@ void simcontrol::runAutopilot(const SpacecraftState& currentSpacecraftstate, con
                                         landerSpacecraft->ENU_getVelocity().z(),
                                         landerSpacecraft->ENU_getPosition().z(),
                                         dt,
-                                        simdata_.statevector_.totalMass,
+                                        landerSpacecraft->getTotalMass(),
                                         config_.moonGravity);
         double autoThrustNormalized = autopilot_->normalizAutoThrust(autoThrust, spacecraftConfig_.engines_[0].maxThrust);
 
