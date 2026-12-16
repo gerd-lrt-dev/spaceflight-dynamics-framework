@@ -435,7 +435,13 @@ double Thrust::getFuelMassOfAllTanks() const
 
 double Thrust::getFuelMassOfSpecificTank(int tankID) const
 {
-    if (tankID >= 0 && tankID <= tanks_.max_size()) return tanks_[tankID].mass;
+    for (const auto& tank : tanks_)
+    {
+        if (tank.id == tankID)
+        {
+            return tank.mass;
+        }
+    }
 
     return 0.0;
 }
