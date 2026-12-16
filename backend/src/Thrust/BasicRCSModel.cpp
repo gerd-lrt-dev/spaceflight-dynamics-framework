@@ -31,7 +31,7 @@ basicRCSModel::basicRCSModel(const RCSEngineConfig& rcsConfig)
     rcsConfig_.engineActivated = true;
 }
 
-void basicRCSModel::updateThrust(const double &dt, const double &propellantAvailabilityFactor)
+void basicRCSModel::updateActuatorState(const double &dt)
 {
     totalEngineTime += dt;
 
@@ -44,7 +44,12 @@ void basicRCSModel::updateThrust(const double &dt, const double &propellantAvail
         commandBuffer.pop_front();
     }
 
-    thruststate_.currentThrust  = propellantAvailabilityFactor * (calcThrust(cmdInputDelayed, rcsConfig_.tauOn, rcsConfig_.tauOff, dt, rcsConfig_.maxThrust));
+    nominalThrust_ =  calcThrust(cmdInputDelayed, rcsConfig_.tauOn, rcsConfig_.tauOff, dt, rcsConfig_.maxThrust);
+}
+
+void basicRCSModel::updateThrust(const double &propellantAvailabilityFactor)
+{
+    thruststate_.currentThrust  = propellantAvailabilityFactor * nominalThrust_;
 
     thruststate_.consumptionRate = calcMassFlow(thruststate_.currentThrust, rcsConfig_.Isp, envConfig_.earthGravity);
 }
@@ -150,7 +155,7 @@ double basicRCSModel::getFuelConsumption() const
 
 double basicRCSModel::getRequestedFuelConsumption() const
 {
-    return calcMassFlow(thruststate_.maxThrust, rcsConfig_.Isp, envConfig_.earthGravity);
+    return calcMassFlow(nominalThrust_, rcsConfig_.Isp, envConfig_.earthGravity);
 }
 
 double basicRCSModel::getTankID() const

@@ -20,23 +20,26 @@ basicMainEngineModel::basicMainEngineModel(const EngineConfig& eConfig)
     engineConfig_.engineActivated = true;
 }
 
-void basicMainEngineModel::updateThrust(const double &dt, const double &propellantAvailabilityFactor)
+void basicMainEngineModel::updateActuatorState(const double &dt)
 {
     if(engineConfig_.timeConstant != 0)
     {
         // Update internal actuator state
         nominalThrust_ +=  (1 - exp(-dt / engineConfig_.timeConstant)) * (ME_thrustState_.target - nominalThrust_);
-
-        // Apply propellant availability
-        ME_thrustState_.current = nominalThrust_ * propellantAvailabilityFactor;
-
-        // Calculate mass flow
-        ME_thrustState_.consumptionRate = calcMassFlow(ME_thrustState_.current, engineConfig_.Isp, envConfig_.earthGravity);
     }
     else
     {
         throw std::runtime_error("time constant tau is zero!");
     }
+}
+void basicMainEngineModel::updateThrust(const double &propellantAvailabilityFactor)
+{
+    // Apply propellant availability
+    ME_thrustState_.current = nominalThrust_ * propellantAvailabilityFactor;
+
+    // Calculate mass flow
+    ME_thrustState_.consumptionRate = calcMassFlow(ME_thrustState_.current, engineConfig_.Isp, envConfig_.earthGravity);
+
 }
 
 void basicMainEngineModel::updateTorque()
@@ -104,7 +107,7 @@ double basicMainEngineModel::getFuelConsumption() const
 
 double basicMainEngineModel::getRequestedFuelConsumption() const
 {
-    return calcMassFlow(ME_thrustState_.target, engineConfig_.Isp, envConfig_.earthGravity);
+    return calcMassFlow(nominalThrust_, engineConfig_.Isp, envConfig_.earthGravity);
 }
 
 double basicMainEngineModel::getTankID() const

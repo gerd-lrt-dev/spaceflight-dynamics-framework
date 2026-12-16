@@ -27,24 +27,48 @@ public:
     ~basicMainEngineModel() override = default;
 
     /**
-     * @brief Updates the current thrust value using an exponential smoothing approach.
+     * @brief Updates the internal actuator state independently of propellant availability.
      *
-     * This function adjusts the current thrust toward the target thrust based on
-     * a continuous-time first-order response model. The differential equation
+     * Computes the nominal thrust using a continuous-time first-order response
+     * model with time constant τ:
      *
-     *     d(current) / dt = (target - current) / τ
+     *     d(nominalThrust) / dt = (target - nominalThrust) / τ
      *
-     * describes the convergence of the current thrust toward the target with
-     * time constant τ. Solving this yields the discrete update rule:
+     * The exact discrete solution for a constant target over the time step is:
      *
-     *     current += (1 - exp(-dt / τ)) * (target - current)
+     *     nominalThrust += (1 - exp(-dt / τ)) * (target - nominalThrust)
      *
-     * This provides framerate-independent, smooth convergence of the thrust,
-     * where a smaller τ results in faster response.
+     * The resulting nominal thrust represents the thrust achievable under
+     * unrestricted propellant supply and provides the basis for determining
+     * the requested mass flow rate.
      *
-     * @param dt  Time step in seconds.
+     * @note Must be called exactly once per simulation step before determining
+     *       the requested fuel consumption and updating the actual thrust.
+     *
+     * @param dt Simulation time step [s].
      */
-    void updateThrust(const double &dt, const double &propellantAvailabilityFactor) override;
+    void updateActuatorState(const double &dt) override;
+
+    /**
+     * @brief Updates the actual thrust and mass flow based on propellant availability.
+     *
+     * Scales the previously computed nominal thrust by the propellant
+     * availability factor provided by the thrust orchestrator:
+     *
+     *     actualThrust = nominalThrust * propellantAvailabilityFactor
+     *
+     * The actual mass flow rate is calculated from the resulting thrust.
+     * Neither the internal actuator state nor the commanded target thrust
+     * is modified by this function.
+     *
+     * @pre updateActuatorState() has been called for the current simulation step.
+     *
+     * @param propellantAvailabilityFactor Dimensionless scaling factor [0, 1]:
+     *        - 0.0: No propellant available.
+     *        - 0.0 < factor < 1.0: Partial propellant supply.
+     *        - 1.0: Unrestricted propellant supply.
+     */
+    void updateThrust(const double &propellantAvailabilityFactor) override;
 
     /**
      * @brief Updates the Torque provided by main engine.

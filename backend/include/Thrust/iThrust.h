@@ -9,7 +9,9 @@ public:
 
     virtual             ~IThrustModel() = default;
 
-    virtual void        updateThrust(const double &dt, const double &propellantAvailabilityFactor) = 0;
+    virtual void        updateActuatorState(const double& dt) = 0;
+
+    virtual void        updateThrust(const double &propellantAvailabilityFactor) = 0;
 
     virtual void        updateTorque() = 0;
 

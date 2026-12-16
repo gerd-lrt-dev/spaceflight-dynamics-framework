@@ -196,10 +196,11 @@ void Thrust::updatePropulsion(double dt)
 {
     for (auto& model : models_)
     {
+        model->updateActuatorState(dt);
+
         const double availableFuelMass =
             getFuelMassOfSpecificTank(model->getTankID());
 
-        // TODO: Funktion implementieren
         const double requestedFuelMass =
             model->getRequestedFuelConsumption() * dt;
 
@@ -212,7 +213,7 @@ void Thrust::updatePropulsion(double dt)
                 : (availableFuelMass > 0.0 ? 1.0 : 0.0);
 
         // Update actual thrust
-        model->updateThrust(dt, propellantAvailabilityFactor);
+        model->updateThrust(propellantAvailabilityFactor);
 
         // Update actual torque
         model->updateTorque();
