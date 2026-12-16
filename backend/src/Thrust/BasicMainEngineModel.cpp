@@ -25,7 +25,7 @@ void basicMainEngineModel::updateThrust(const double &dt, const double &propella
     if(engineConfig_.timeConstant != 0)
     {
         // Update internal actuator state
-        nominalThrust_ +=  (1 - exp(-dt / engineConfig_.timeConstant)) * (ME_thrustState_.target - ME_thrustState_.current);
+        nominalThrust_ +=  (1 - exp(-dt / engineConfig_.timeConstant)) * (ME_thrustState_.target - nominalThrust_);
 
         // Apply propellant availability
         ME_thrustState_.current = nominalThrust_ * propellantAvailabilityFactor;
@@ -134,6 +134,7 @@ void basicMainEngineModel::setDefaultValues()
 {
     ME_thrustState_.current = 0.0;
     ME_thrustState_.target  = 0.0;
+    nominalThrust_          = 0.0;
 }
 
 // -------------------------------------------------------------------------
