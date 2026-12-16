@@ -136,7 +136,6 @@ customSpacecraft jsonConfigReader::parseLander(const nlohmann::json& j)
     // Base lander properties
     // -------------------------
     j.at("emptyMass").get<double>() > 0.0 ? lander.emptyMass = j.at("emptyMass").get<double>() : lander.emptyMass = 1.0;
-    j.at("fuelM").get<double>() >= 0.0 ? lander.fuelM = j.at("fuelM").get<double>() : lander.fuelM = 0.0;
     lander.centerOfMass = j.at("centerOfMass").get<Eigen::Vector3d>();
 
     lander.SBF_inertia = Eigen::Vector3d(j.at("Ixx").get<double>(), j.at("Iyy").get<double>(), j.at("Izz").get<double>()).asDiagonal();
@@ -324,8 +323,8 @@ customSpacecraft jsonConfigReader::parseLander(const nlohmann::json& j)
         tank.id             = t.at("id").get<int>();
         tank.name           = t.at("name").get<std::string>();
         tank.role           = t.at("role").get<std::string>();
-        tank.mass           = t.at("fuelMass").get<double>();
-        tank.capacity       = t.at("fuelMass").get<double>();
+        t.at("fuelMass").get<double>() > 0.0 ? tank.mass = t.at("fuelMass").get<double>() : tank.mass = 0.0;
+        t.at("fuelMass").get<double>() > 0.0 ? tank.capacity = t.at("fuelMass").get<double>() : tank.capacity = 0.0;
 
         lander.tanks_.push_back(tank);
     }

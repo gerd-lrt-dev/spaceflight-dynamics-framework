@@ -50,7 +50,6 @@ customSpacecraft configuration(double fuel = kFuel, bool two = false,
 {
     customSpacecraft cfg{};
     cfg.emptyMass = kDry;
-    cfg.fuelM = fuel;
     cfg.maxFuelM = kFuel;
     cfg.centerOfMass.setZero();
     cfg.SBF_initialCenterOfMass.setZero();
