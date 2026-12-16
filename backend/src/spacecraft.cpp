@@ -14,7 +14,16 @@ void spacecraft::setDefaultValues()
 {
     spacecraftIntegrity = 1.0;
     spacecraftState_ = SpacecraftState::Operational;
-    state_.totalMass = spacecraftConfig_.emptyMass + spacecraftConfig_.fuelM;
+
+    // Initialize start mass
+    double fuelMass = 0.0;
+
+    for (auto &tank : spacecraftConfig_.tanks_)
+    {
+        fuelMass += tank.mass;
+    }
+
+    state_.totalMass = spacecraftConfig_.emptyMass + fuelMass;
 
     // Mission reference frames are required for derived frame state
     initializeMissionFrames(0.0);
