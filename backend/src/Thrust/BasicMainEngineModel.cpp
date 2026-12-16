@@ -24,9 +24,13 @@ void basicMainEngineModel::updateThrust(const double &dt, const double &propella
 {
     if(engineConfig_.timeConstant != 0)
     {
+        // Update internal actuator state
+        nominalThrust_ +=  (1 - exp(-dt / engineConfig_.timeConstant)) * (ME_thrustState_.target - ME_thrustState_.current);
 
-        ME_thrustState_.current += propellantAvailabilityFactor * ((1 - exp(-dt / engineConfig_.timeConstant)) * (ME_thrustState_.target - ME_thrustState_.current));
+        // Apply propellant availability
+        ME_thrustState_.current = nominalThrust_ * propellantAvailabilityFactor;
 
+        // Calculate mass flow
         ME_thrustState_.consumptionRate = calcMassFlow(ME_thrustState_.current, engineConfig_.Isp, envConfig_.earthGravity);
     }
     else

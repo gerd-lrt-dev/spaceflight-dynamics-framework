@@ -170,6 +170,17 @@ private:
     ME_ThrustState ME_thrustState_;  ///< [-] Dynamic state of the engine thrust.
     EnvironmentConfig envConfig_{};  ///< [-] Environmental constants used by the propulsion model.
 
+    /**
+     * @brief Internal thrust state independent of propellant availability.
+     *
+     * Represents the thrust computed by the first-order actuator dynamics
+     * assuming unrestricted propellant supply. The actual delivered thrust
+     * is obtained by applying the propellant availability factor.
+     *
+     * @unit Newton [N]
+     */
+    double nominalThrust_{0.0};
+
     // -------------------------------------------------------------------------
     // Private setter functions
     // -------------------------------------------------------------------------
