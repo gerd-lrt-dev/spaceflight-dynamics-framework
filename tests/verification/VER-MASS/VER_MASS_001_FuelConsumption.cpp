@@ -26,7 +26,7 @@ constexpr double kIsp = 100.0;
 // Independent, frozen acceptance reference for EnvironmentConfig::earthGravity.
 // B15 / #95: production engines must consume the central constant; this
 // reference must not follow an unintended change in that configuration.
-constexpr double kG0 = 9.81;
+constexpr double kG0 = 9.80665;
 constexpr double kA = 98.0665;
 constexpr double kB = 49.03325;
 constexpr double kDt = 0.1;
