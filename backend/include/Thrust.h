@@ -79,6 +79,18 @@ public:
      * and the resulting forces and torques are aggregated for use by the
      * translational and rotational dynamics models.
      *
+     * /**
+     * @note Propellant allocation for shared fuel tanks is sequential and
+     *       follows the order of registered engine models in models_.
+     *
+     *       Each engine consumes its allocated propellant before the next
+     *       engine is processed. If the available propellant is insufficient
+     *       to satisfy all engines, earlier registered models receive priority.
+     *
+     *       This allocation policy ensures deterministic behavior but does
+     *       not model proportional propellant distribution or physical
+     *       feed-system dynamics.
+     *
      * Responsibilities:
      * - propagate engine dynamics in discrete time
      * - update actual thrust values from commanded thrust
@@ -332,6 +344,14 @@ public:
      * @return Sum of all tank masses [kg]
      */
     double getFuelMassOfAllTanks() const;
+
+    /**
+     * @brief Computes the remaining fuel mass of a specific tank.
+     *
+     * @param tankID - ID of requestet tank
+     * @return Tank masses [kg]
+     */
+    double getFuelMassOfSpecificTank(int tankID) const;
 
     /**
      * @brief Returns access to all fuel tanks of the spacecraft.

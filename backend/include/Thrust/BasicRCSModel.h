@@ -98,15 +98,43 @@ public:
     ~basicRCSModel() override = default;
 
     /**
-     * @brief Updates the RCS thruster state over one simulation time step.
+     * @brief Updates the internal RCS actuator state independently of propellant availability.
      *
-     * Processes delayed commands, integrates the normalized actuator state,
-     * computes the current scalar thrust magnitude, and updates fuel
-     * consumption.
+     * Processes delayed commands from the command buffer, integrates the
+     * normalized actuator state using the configured rise and decay time
+     * constants, and computes the resulting nominal thrust.
      *
-     * @param dt Discrete simulation time step [s].
+     * The nominal thrust represents the thrust achievable under unrestricted
+     * propellant supply and provides the basis for determining the requested
+     * mass flow rate.
+     *
+     * @note Must be called exactly once per simulation step before determining
+     *       the requested fuel consumption and updating the actual thrust.
+     *
+     * @param dt Simulation time step [s].
      */
-    void updateThrust(const double& dt) override;
+    void updateActuatorState(const double &dt) override;
+
+    /**
+     * @brief Updates the actual RCS thrust and mass flow based on propellant availability.
+     *
+     * Scales the previously computed nominal thrust by the propellant
+     * availability factor provided by the thrust orchestrator:
+     *
+     *     actualThrust = nominalThrust * propellantAvailabilityFactor
+     *
+     * The actual mass flow rate is calculated from the resulting thrust.
+     * Neither the internal actuator state nor the command buffer is modified
+     * by this function.
+     *
+     * @pre updateActuatorState() has been called for the current simulation step.
+     *
+     * @param propellantAvailabilityFactor Dimensionless scaling factor [0, 1]:
+     *        - 0.0: No propellant available.
+     *        - 0.0 < factor < 1.0: Partial propellant supply.
+     *        - 1.0: Unrestricted propellant supply.
+     */
+    void updateThrust(const double &propellantAvailabilityFactor) override;
 
     /**
      * @brief Updates the Torque provided by one single RCS Thruster.
@@ -249,6 +277,18 @@ public:
     double getFuelConsumption() const override;
 
     /**
+     * @brief Returns the requested mass flow rate based on nominal thrust.
+     *
+     * Represents the propellant demand for unrestricted operation during
+     * the current simulation step.
+     *
+     * @pre updateActuatorState() has been called for the current simulation step.
+     *
+     * @return Requested mass flow rate [kg/s].
+     */
+    double getRequestedFuelConsumption() const override;
+
+    /**
      * @brief Returns the identifier of the assigned fuel tank.
      *
      * @return Tank identifier [-].
@@ -266,6 +306,17 @@ private:
     // -------------------------------------------------------------------------
     // Private members
     // -------------------------------------------------------------------------
+
+    /**
+     * @brief Internal thrust state independent of propellant availability.
+     *
+     * Represents the thrust computed by the first-order actuator dynamics
+     * assuming unrestricted propellant supply. The actual delivered thrust
+     * is obtained by applying the propellant availability factor.
+     *
+     * @unit Newton [N]
+     */
+    double nominalThrust_{0.0};
 
     /**
      * @brief Static configuration parameters of the RCS thruster.
@@ -427,7 +478,7 @@ private:
      */
     double calcMassFlow(const double& currentThrust,
                         const double& Isp,
-                        const double& earthGravity);
+                        const double& earthGravity) const;
 };
 
 #endif // BASICRCSMODEL_H

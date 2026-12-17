@@ -14,7 +14,16 @@ void spacecraft::setDefaultValues()
 {
     spacecraftIntegrity = 1.0;
     spacecraftState_ = SpacecraftState::Operational;
-    totalMass = spacecraftConfig_.emptyMass + spacecraftConfig_.fuelM;
+
+    // Initialize start mass
+    double fuelMass = 0.0;
+
+    for (const auto &tank : spacecraftConfig_.tanks_)
+    {
+        fuelMass += tank.mass;
+    }
+
+    state_.totalMass = spacecraftConfig_.emptyMass + fuelMass;
 
     // Mission reference frames are required for derived frame state
     initializeMissionFrames(0.0);
@@ -217,8 +226,8 @@ void spacecraft::applyLandingDamage(double impactVelocity)
 {
     double KE(0), KEref(0), damageInPercent(0);
 
-    KEref   = spacemath::kineticEnergy(totalMass, spacecraftConfig_.safeVelocity);
-    KE      = spacemath::kineticEnergy(totalMass, impactVelocity);
+    KEref   = spacemath::kineticEnergy(state_.totalMass, spacecraftConfig_.safeVelocity);
+    KE      = spacemath::kineticEnergy(state_.totalMass, impactVelocity);
 
     damageInPercent = KE / KEref;
 
@@ -270,9 +279,6 @@ void spacecraft::updateStep(double dt)
     // Update time systems are running
     time += dt;
 
-    // Update mass data
-    updateTotalMassOnFuelReduction(spacecraftConfig_.emptyMass, requestTotalFuelMass());
-
     // Update propulsion systems
     thrustOrchestration.updatePropulsion(dt);
 
@@ -311,6 +317,9 @@ void spacecraft::updateStep(double dt)
 
     // Update integrity
     updateSpacecraftIntegrity();
+
+    // Update mass data
+    updateTotalMassOnFuelReduction(spacecraftConfig_.emptyMass, requestTotalFuelMass());
 }
 
 void spacecraft::updateSpacecraftIntegrity()

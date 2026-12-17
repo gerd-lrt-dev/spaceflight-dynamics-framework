@@ -20,18 +20,26 @@ basicMainEngineModel::basicMainEngineModel(const EngineConfig& eConfig)
     engineConfig_.engineActivated = true;
 }
 
-void basicMainEngineModel::updateThrust(const double &dt)
+void basicMainEngineModel::updateActuatorState(const double &dt)
 {
     if(engineConfig_.timeConstant != 0)
     {
-        ME_thrustState_.current += (1 - exp(-dt / engineConfig_.timeConstant)) * (ME_thrustState_.target - ME_thrustState_.current);
-
-        ME_thrustState_.consumptionRate = calcMassFlow(ME_thrustState_.current, engineConfig_.Isp, envConfig_.earthGravity);
+        // Update internal actuator state
+        nominalThrust_ +=  (1 - exp(-dt / engineConfig_.timeConstant)) * (ME_thrustState_.target - nominalThrust_);
     }
     else
     {
         throw std::runtime_error("time constant tau is zero!");
     }
+}
+void basicMainEngineModel::updateThrust(const double &propellantAvailabilityFactor)
+{
+    // Apply propellant availability
+    ME_thrustState_.current = nominalThrust_ * propellantAvailabilityFactor;
+
+    // Calculate mass flow
+    ME_thrustState_.consumptionRate = calcMassFlow(ME_thrustState_.current, engineConfig_.Isp, envConfig_.earthGravity);
+
 }
 
 void basicMainEngineModel::updateTorque()
@@ -97,6 +105,11 @@ double basicMainEngineModel::getFuelConsumption() const
     return ME_thrustState_.consumptionRate;
 }
 
+double basicMainEngineModel::getRequestedFuelConsumption() const
+{
+    return calcMassFlow(nominalThrust_, engineConfig_.Isp, envConfig_.earthGravity);
+}
+
 double basicMainEngineModel::getTankID() const
 {
     return engineConfig_.tankID;
@@ -124,13 +137,14 @@ void basicMainEngineModel::setDefaultValues()
 {
     ME_thrustState_.current = 0.0;
     ME_thrustState_.target  = 0.0;
+    nominalThrust_          = 0.0;
 }
 
 // -------------------------------------------------------------------------
 // Private calculation methods
 // -------------------------------------------------------------------------
 
-double basicMainEngineModel::calcMassFlow(const double &currenThrust, const double &Isp, const double &earthGravity)
+double basicMainEngineModel::calcMassFlow(const double &currenThrust, const double &Isp, const double &earthGravity) const
 {
     return currenThrust / (Isp * earthGravity);
 }

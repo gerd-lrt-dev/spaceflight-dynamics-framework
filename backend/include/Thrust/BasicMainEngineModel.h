@@ -27,24 +27,48 @@ public:
     ~basicMainEngineModel() override = default;
 
     /**
-     * @brief Updates the current thrust value using an exponential smoothing approach.
+     * @brief Updates the internal actuator state independently of propellant availability.
      *
-     * This function adjusts the current thrust toward the target thrust based on
-     * a continuous-time first-order response model. The differential equation
+     * Computes the nominal thrust using a continuous-time first-order response
+     * model with time constant τ:
      *
-     *     d(current) / dt = (target - current) / τ
+     *     d(nominalThrust) / dt = (target - nominalThrust) / τ
      *
-     * describes the convergence of the current thrust toward the target with
-     * time constant τ. Solving this yields the discrete update rule:
+     * The exact discrete solution for a constant target over the time step is:
      *
-     *     current += (1 - exp(-dt / τ)) * (target - current)
+     *     nominalThrust += (1 - exp(-dt / τ)) * (target - nominalThrust)
      *
-     * This provides framerate-independent, smooth convergence of the thrust,
-     * where a smaller τ results in faster response.
+     * The resulting nominal thrust represents the thrust achievable under
+     * unrestricted propellant supply and provides the basis for determining
+     * the requested mass flow rate.
      *
-     * @param dt  Time step in seconds.
+     * @note Must be called exactly once per simulation step before determining
+     *       the requested fuel consumption and updating the actual thrust.
+     *
+     * @param dt Simulation time step [s].
      */
-    void updateThrust(const double &dt) override;
+    void updateActuatorState(const double &dt) override;
+
+    /**
+     * @brief Updates the actual thrust and mass flow based on propellant availability.
+     *
+     * Scales the previously computed nominal thrust by the propellant
+     * availability factor provided by the thrust orchestrator:
+     *
+     *     actualThrust = nominalThrust * propellantAvailabilityFactor
+     *
+     * The actual mass flow rate is calculated from the resulting thrust.
+     * Neither the internal actuator state nor the commanded target thrust
+     * is modified by this function.
+     *
+     * @pre updateActuatorState() has been called for the current simulation step.
+     *
+     * @param propellantAvailabilityFactor Dimensionless scaling factor [0, 1]:
+     *        - 0.0: No propellant available.
+     *        - 0.0 < factor < 1.0: Partial propellant supply.
+     *        - 1.0: Unrestricted propellant supply.
+     */
+    void updateThrust(const double &propellantAvailabilityFactor) override;
 
     /**
      * @brief Updates the Torque provided by main engine.
@@ -146,6 +170,18 @@ public:
     double getFuelConsumption() const override;
 
     /**
+     * @brief Returns the requested mass flow rate based on nominal thrust.
+     *
+     * Represents the propellant demand for unrestricted operation during
+     * the current simulation step.
+     *
+     * @pre updateActuatorState() has been called for the current simulation step.
+     *
+     * @return Requested mass flow rate [kg/s].
+     */
+    double getRequestedFuelConsumption() const override;
+
+    /**
      * @brief Getter function for tank ID
      * @return tank id as integer
      *
@@ -163,6 +199,17 @@ private:
     EngineConfig engineConfig_;      ///< [-] Configuration parameters for a spacecraft engine.
     ME_ThrustState ME_thrustState_;  ///< [-] Dynamic state of the engine thrust.
     EnvironmentConfig envConfig_{};  ///< [-] Environmental constants used by the propulsion model.
+
+    /**
+     * @brief Internal thrust state independent of propellant availability.
+     *
+     * Represents the thrust computed by the first-order actuator dynamics
+     * assuming unrestricted propellant supply. The actual delivered thrust
+     * is obtained by applying the propellant availability factor.
+     *
+     * @unit Newton [N]
+     */
+    double nominalThrust_{0.0};
 
     // -------------------------------------------------------------------------
     // Private setter functions
@@ -182,5 +229,5 @@ private:
      * @param earthGravity      ///<[m/s^2] Normal earth gravity
      * @return                  ///<[kg/s] Mass flow rate
      */
-    double calcMassFlow(const double &currenThrust, const double &Isp, const double &earthGravity);
+    double calcMassFlow(const double &currenThrust, const double &Isp, const double &earthGravity) const;
 };

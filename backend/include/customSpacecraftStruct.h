@@ -44,9 +44,6 @@ struct customSpacecraft
     double emptyMass;
     ///< [kg] Dry mass of the spacecraft (structure + engines, no fuel).
 
-    double fuelM;
-    ///< [kg] Initial fuel mass at simulation start.
-
     double maxFuelM;
     ///< [kg] Maximum fuel tank capacity (optional; used for validation or HUD).
 

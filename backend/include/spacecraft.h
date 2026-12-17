@@ -54,7 +54,6 @@ private:
 
     CoordinateTransformer::SpacecraftBodyFrame originState_;       ///< Initial State of spacecraft in MCI. This struct is needed for all coordinate transformation procedures
 
-    double totalMass;               ///< [kg] Total mass of spacecraft.
     double dt = 0;                  ///< [s] Time steps. Provided by updateTime.
     double time = 0;                ///< [s] Absolute time. Will be added by dt from udpateTime.
     double GLoad = 0;               ///< [m/s²] GLoad of spacecraft
