@@ -9,6 +9,7 @@ add_executable(
     VER-MASS/VER_MASS_001_FuelConsumption.cpp
     VER-MASS/VER_MASS_001A_FuelTankBoundaries.cpp
 
+    VER-NUM/VER_NUM_001_NumericalStability.cpp
     VER-NUM/VER_NUM_001A_TranslationConvergence.cpp
 
     VER-SEN/VER_SEN_001A_GLoadReference.cpp
