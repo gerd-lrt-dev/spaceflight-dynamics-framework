@@ -28,7 +28,7 @@
         "ENU_InitialPosition": {
           "east": 0.0,
           "north": 0.0,
-          "up": 30000.0
+          "up": 1000.0
         },
 
         "ENU_InitialVelocity": {
@@ -38,10 +38,10 @@
         },
 
         "IB_InitialOrientation": {
-          "w": 0.0,
-          "x": 1.0,
-          "y": 0.0,
-          "z": 0.0
+            "w": 0.7071067811865476,
+            "x": 0.0,
+            "y": -0.7071067811865476,
+            "z": 0.0
         },
 
         "SBF_InitialAngularVelocity": {

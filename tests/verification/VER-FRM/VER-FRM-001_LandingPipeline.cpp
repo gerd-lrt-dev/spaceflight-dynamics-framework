@@ -452,3 +452,97 @@ TEST(VER_FRM_001_LandingPipeline, BackendTelemetrySnapshotIsInternallyConsistent
     EXPECT_TRUE(snapshot.simFrameContext_.LVLH_State.position.allFinite());
     EXPECT_TRUE(snapshot.simFrameContext_.LVLH_State.velocity.allFinite());
 }
+
+
+// B17: the identity default used by the free-fall cases can hide a lost attitude.
+TEST(VER_FRM_001_LandingPipeline, InitialOrientationMatchesConfiguration)
+{
+    auto json = nlohmann::json::parse(referenceConfig());
+    json["initialState"]["IB_InitialOrientation"] = {
+        {"w", 1.0}, {"x", -2.0}, {"y", 3.0}, {"z", -4.0}
+    };
+    const Eigen::Quaterniond expected = Eigen::Quaterniond(1, -2, 3, -4).normalized();
+    const auto config = jsonConfigReader::parseLander(json);
+    const auto mission = jsonConfigReader::parseMissionContext(json);
+    spacecraft vehicle(config, mission);
+    const auto snapshot = vehicle.getFullSimulationData();
+
+    const auto check = [&](const Eigen::Quaterniond& actual, const char* stage) {
+        SCOPED_TRACE(stage);
+        EXPECT_NEAR(actual.norm(), 1.0, basisTolerance);
+        // Angular distance treats q and -q as the same physical orientation.
+        EXPECT_NEAR(actual.angularDistance(expected), 0.0, angularTolerance);
+    };
+    check(config.IB_initialRot, "JSON reader");
+    check(vehicle.getState().IB_Orientation, "Initial StateVector");
+    check(snapshot.simFrameContext_.SBF_Frame.orientation, "Initial SBF frame");
+    check(snapshot.statevector_.IB_Orientation, "Initial telemetry");
+}
+
+TEST(VER_FRM_001_LandingPipeline, MainEngineThrustRespectsInitialOrientation)
+{
+    constexpr double dt = 0.05;
+    constexpr double tau = 0.05;
+    constexpr double maxThrust = 7000.0;
+    constexpr double fuel = 100.0;
+    constexpr double initialMass = 1500.0 + fuel;
+    const double half = std::sqrt(0.5);
+
+    auto json = nlohmann::json::parse(referenceConfig());
+    json["fuelM"] = fuel;
+    json["tanks"] = nlohmann::json::array({
+        {{"id", 0}, {"name", "Main tank"}, {"role", "Propulsion"}, {"fuelMass", fuel}}
+    });
+    json["engines"] = nlohmann::json::array({
+        {{"type", "main"}, {"id", 0}, {"name", "Main engine"}, {"tankID", 0},
+         {"Isp", 300.0}, {"timeConstant", tau}, {"responseRate", 8.0},
+         {"maxThrust", maxThrust},
+         {"direction", {{"x", 0.0}, {"y", 0.0}, {"z", -1.0}}},
+         {"position", {{"x", 0.0}, {"y", 0.0}, {"z", 0.0}}}}
+    });
+
+    struct Case {
+        const char* label;
+        Eigen::Quaterniond attitude;
+        Eigen::Vector3d directionMCI;
+    };
+    const Case cases[] = {
+        {"Identity: South", {1, 0, 0, 0}, {0, 0, -1}},
+        {"180 deg X: North", {0, 1, 0, 0}, {0, 0, 1}},
+        {"-90 deg Y: Up", {half, 0, -half, 0}, {1, 0, 0}}
+    };
+
+    for (const auto& test : cases) {
+        SCOPED_TRACE(test.label);
+        const auto& q = test.attitude;
+        json["initialState"]["IB_InitialOrientation"] = {
+            {"w", q.w()}, {"x", q.x()}, {"y", q.y()}, {"z", q.z()}
+        };
+        const auto config = jsonConfigReader::parseLander(json);
+        const auto mission = jsonConfigReader::parseMissionContext(json);
+        spacecraft on(config, mission);
+        spacecraft off(config, mission);
+        on.setMainEngineThrust(1.0);
+        off.setMainEngineThrust(0.0);
+        on.updateStep(dt);
+        off.updateStep(dt);
+
+        // Identical pre-step positions cancel gravity. Include the first PT1 response.
+        const double thrust = -maxThrust * std::expm1(-dt / tau);
+        const Eigen::Vector3d dv = test.directionMCI * (dt * thrust / initialMass);
+        expectVectorNear(on.getState().MCI_Velocity - off.getState().MCI_Velocity,
+                         dv, velocityTolerance, "MCI thrust delta-v");
+
+        // At latitude/longitude zero ENU = (fixed Y, fixed Z, fixed X).
+        // Account for lunar rotation and transport velocity at the END of the step.
+        const double theta = OMEGA_MOON * dt;
+        const double transport = 0.5 * theta * dv.x(); // delta-r_x = dt * dv_x / 2
+        const Eigen::Vector3d expectedENU{
+            -std::sin(theta) * dv.x() - std::cos(theta) * transport,
+            dv.z(),
+            std::cos(theta) * dv.x() - std::sin(theta) * transport
+        };
+        expectVectorNear(on.ENU_getState().velocity - off.ENU_getState().velocity,
+                         expectedENU, velocityTolerance, "ENU thrust delta-v");
+    }
+}

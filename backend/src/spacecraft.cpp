@@ -34,6 +34,7 @@ void spacecraft::setDefaultValues()
 
     state_.MCI_Position = spacecraftConfig_.MCI_initialPos;
     state_.MCI_Velocity = spacecraftConfig_.MCI_initialVelocity;
+    state_.IB_Orientation = spacecraftConfig_.IB_initialRot;
 
     if (spacecraftConfig_.initialStateFrame_ == InitialStateFrame::ENU)
     {
@@ -50,7 +51,7 @@ void spacecraft::setDefaultValues()
 
     originState_.origin.position    = state_.MCI_Position;
     originState_.origin.velocity    = state_.MCI_Velocity;
-    originState_.orientation        = spacecraftConfig_.IB_initialRot;
+    originState_.orientation        = state_.IB_Orientation;
 
     // Initialize derived frame representations from the resolved MCI state
     updateFrames(0.0);
@@ -98,7 +99,19 @@ void spacecraft::updateMovementData(double dt)
     // --- Compute acceleration ---
     Eigen::Vector3d MCI_total_Thrust = coordTransf_.GenSBFtoMCI(requestTotalThrust(), simFrameContext_.SBF_Frame);
 
+    std::cout << "MCI_total_Thrust \n"
+              << "\n X: " << MCI_total_Thrust.x()
+              << "\n Y: " << MCI_total_Thrust.y()
+              << "\n Z: " << MCI_total_Thrust.z()
+              << std::endl;
+
     Eigen::Vector3d MCI_acceleration = physics_->computeAcc(MCI_getPosition(), MCI_getVelocity(), getTotalMass(), MCI_total_Thrust);
+
+    std::cout << "MCI_acceleration \n"
+              << "\n X: " << MCI_acceleration.x()
+              << "\n Y: " << MCI_acceleration.y()
+              << "\n Z: " << MCI_acceleration.z()
+              << std::endl;
 
     // --- Compute velocity ---
     Eigen::Vector3d MCI_velocity = physics_->computeVel(MCI_getVelocity(), MCI_acceleration, dt);
