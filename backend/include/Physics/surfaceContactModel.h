@@ -45,6 +45,38 @@ struct SurfaceContactResult
 };
 
 /**
+ * @struct SurfaceImpactResult
+ * @brief Represents the result of a translational
+ *        spacecraft impact with a rotating surface.
+ *
+ * @details
+ * The impact model assumes a perfectly inelastic
+ * collision with ideal sticking contact.
+ *
+ * All vectors are expressed in the MCI frame.
+ */
+struct SurfaceImpactResult
+{
+    /** @brief Corrected surface position [m]. */
+    Eigen::Vector3d contactPosition = Eigen::Vector3d::Zero();
+
+    /** @brief Relative velocity before impact [m/s]. */
+    Eigen::Vector3d relativeVelocity = Eigen::Vector3d::Zero();
+
+    /** @brief Applied contact impulse [N s]. */
+    Eigen::Vector3d contactImpulse = Eigen::Vector3d::Zero();
+
+    /** @brief Spacecraft velocity after impact [m/s]. */
+    Eigen::Vector3d postImpactVelocity = Eigen::Vector3d::Zero();
+
+    /** @brief Positive normal approach speed [m/s]. */
+    double normalImpactSpeed = 0.0;
+
+    /** @brief Indicates whether an impact was resolved. */
+    bool impactResolved = false;
+};
+
+/**
  * @class SurfaceContactModel
  * @brief Evaluates translational contact forces between
  *        a spacecraft and a rotating spherical surface.
@@ -104,6 +136,39 @@ public:
         const Eigen::Vector3d& externalForce,
         const Eigen::Vector3d& angularVelocity,
         double mass
+        ) const;
+
+    /**
+ * @brief Resolves a translational impact with a
+ *        rotating spherical surface.
+ *
+ * @details
+ * Projects the spacecraft position onto the surface
+ * and computes the impulse required for a perfectly
+ * inelastic collision with ideal sticking contact.
+ *
+ * Separating motion does not generate an impact impulse.
+ *
+ * @param position Spacecraft position in MCI [m].
+ * @param velocity Pre-impact velocity in MCI [m/s].
+ * @param angularVelocity Planetary angular velocity
+ *        in MCI [rad/s].
+ * @param mass Current spacecraft mass [kg].
+ * @param surfaceRadius Radius of the spherical body [m].
+ *
+ * @return Surface impact evaluation result.
+ *
+ * @pre Geometric surface contact has been detected.
+ *
+ * @throws std::invalid_argument If input parameters
+ *         are physically invalid or non-finite.
+ */
+    [[nodiscard]] SurfaceImpactResult resolveImpact(
+        const Eigen::Vector3d& position,
+        const Eigen::Vector3d& velocity,
+        const Eigen::Vector3d& angularVelocity,
+        double mass,
+        double surfaceRadius
         ) const;
 };
 #endif // SURFACECONTACTMODEL_H
