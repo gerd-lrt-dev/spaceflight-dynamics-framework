@@ -142,7 +142,9 @@ SurfaceImpactResult SurfaceContactModel::resolveImpact(
 
     // --- Exclude stationary and separating motion ---
 
-    if (normalVelocity >= 0.0)
+    constexpr double normalVelocityTolerance = 1.0e-12; // [m/s]
+
+    if (normalVelocity >= -normalVelocityTolerance)
     {
         return result;
     }
