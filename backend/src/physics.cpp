@@ -1,7 +1,7 @@
 #include "physics.h"
 #include <eigen3/Eigen/Dense>
-#include <iostream>
-#include <iomanip>
+#include <cmath>
+#include <stdexcept>
 // constructor - destructor ---------------------------------------
 
 physics::~physics()
@@ -17,6 +17,16 @@ Eigen::Vector3d physics::computeAcc(const Eigen::Vector3d& pos, const Eigen::Vec
 Eigen::Vector3d physics::computeGravityAcceleration(const Eigen::Vector3d& position) const
 {
     return model_->computeGravityAcceleration(position);
+}
+
+Eigen::Vector3d physics::computeAccelerationFromForces(const TranslationalForces& forces, double mass) const
+{
+    if (!std::isfinite(mass) || mass <= 0.0)
+    {
+        throw std::invalid_argument("Spacecraft mass must be finite and positive.");
+    }
+
+    return forces.total() / mass;
 }
 
 Eigen::Vector3d physics::computeVel(const Eigen::Vector3d& vel, const Eigen::Vector3d& acc, double dt) const

@@ -8,6 +8,7 @@
 #include "spacemath.h"
 #include "Physics/iPhysicsModel.h"
 #include "Physics/iRotationalPhysicsModel.h"
+#include "Physics/translationalForces.h"
 #include "Integrators/iIntegrator.h"
 #include "Sensory_Perception/iSensor.h"
 
@@ -78,6 +79,29 @@ public:
      * @return Gravitational acceleration vector in MCI [m/s²].
      */
     Eigen::Vector3d computeGravityAcceleration(const Eigen::Vector3d& position) const;
+
+    /**
+     * @brief Computes the translational acceleration from
+     *        the resultant external force.
+     *
+     * @details
+     * Applies Newton's second law using the complete
+     * translational force balance in the MCI frame.
+     *
+     * \f[
+     * \mathbf{a}_{MCI} =
+     * \frac{\sum \mathbf{F}_{MCI}}{m}
+     * \f]
+     *
+     * @param forces External force contributions in MCI [N].
+     * @param mass Current total spacecraft mass [kg].
+     *
+     * @return Resulting translational acceleration in MCI [m/s²].
+     *
+     * @throws std::invalid_argument If the spacecraft mass
+     *         is non-positive or non-finite.
+     */
+    [[nodiscard]] Eigen::Vector3d computeAccelerationFromForces(const TranslationalForces& forces, double mass) const;
 
     /**
      * @brief Integrates velocity using the configured integrator.
