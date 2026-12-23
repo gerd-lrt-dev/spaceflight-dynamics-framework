@@ -13,6 +13,7 @@
 #include "Controller/iController.h"
 #include "Thrust/EngineConfig.h"
 #include "Coordinates/coordinateTransformer.h"
+#include "Physics/surfaceContactModel.h"
 
 #include <memory>
 #include <eigen3/Eigen/Dense>
@@ -51,8 +52,29 @@ private:
     SimulationFrameContext simFrameContext_;    ///< Stores position & velocity states in all different frames.
     MissionContext missionContext_;
     CoordinateTransformer coordTransf_;         ///< Object of coordinate transformation class for transformation calculations
+    SurfaceContactModel surfaceContactModel_;   ///< Evaluates surface raction forces and resolves translational impact events.
 
-    CoordinateTransformer::SpacecraftBodyFrame originState_;       ///< Initial State of spacecraft in MCI. This struct is needed for all coordinate transformation procedures
+    CoordinateTransformer::SpacecraftBodyFrame originState_;       ///< Initial State of spacecraft in MCI. This struct is needed for all coordinate transformation procedures.
+
+    /**
+     * @enum SurfaceContactState
+     * @brief Represents the translational contact condition
+     *        between the spacecraft and the lunar surface.
+     *
+     * @details
+     * The contact state is independent of the structural
+     * integrity and operational status of the spacecraft.
+     */
+    enum class SurfaceContactState
+    {
+        FreeFlight,    ///< Unconstrained translational motion.
+        SurfaceBound   ///< Motion constrained to the rotating surface.
+    };
+
+    /**
+     * @brief Current physical surface contact condition.
+     */
+    SurfaceContactState surfaceContactState_ = SurfaceContactState::FreeFlight;
 
     double dt = 0;                  ///< [s] Time steps. Provided by updateTime.
     double time = 0;                ///< [s] Absolute time. Will be added by dt from udpateTime.
