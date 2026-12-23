@@ -104,6 +104,9 @@ add_library(moonlander_backend
     include/Physics/iPhysicsModel.h
     include/Physics/rigidBodyRotationalModel.h
     include/Physics/iRotationalPhysicsModel.h
+    include/Physics/translationalForces.h
+    include/Physics/surfaceContactModel.h
+    src/Physics/surfaceContactModel.cpp
 
     # =========================================================================
     # Sensor Models
@@ -136,8 +139,6 @@ add_library(moonlander_backend
     src/Automation/attitudeController.cpp
     include/Automation/iAttitudeControl.h
     include/Automation/iAttitudeControl.h
-    include/Physics/translationalForces.h
-    src/Physics/surfaceContactModel.h
 )
 
 target_include_directories(moonlander_backend
