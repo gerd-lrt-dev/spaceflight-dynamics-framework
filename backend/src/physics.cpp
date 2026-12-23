@@ -14,6 +14,11 @@ Eigen::Vector3d physics::computeAcc(const Eigen::Vector3d& pos, const Eigen::Vec
     return model_->computeAcceleration(pos, vel, mass, thrust);
 }
 
+Eigen::Vector3d physics::computeGravityAcceleration(const Eigen::Vector3d& position) const
+{
+    return model_->computeGravityAcceleration(position);
+}
+
 Eigen::Vector3d physics::computeVel(const Eigen::Vector3d& vel, const Eigen::Vector3d& acc, double dt) const
 {
     return integrator_->integrateFirstOrder(vel, acc, dt);

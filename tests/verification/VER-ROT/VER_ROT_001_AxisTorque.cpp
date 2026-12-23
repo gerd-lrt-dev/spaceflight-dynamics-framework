@@ -16,6 +16,11 @@ public:
     {
         return Eigen::Vector3d::Zero();
     }
+
+    Eigen::Vector3d computeGravityAcceleration(const Eigen::Vector3d&) const override
+    {
+        return Eigen::Vector3d::Zero();
+    }
 };
 
 class DummySensor : public ISensor{

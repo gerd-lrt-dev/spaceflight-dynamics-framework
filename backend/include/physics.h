@@ -70,6 +70,16 @@ public:
     Eigen::Vector3d computeAcc(const Eigen::Vector3d& pos, const Eigen::Vector3d& vel, double mass, const Eigen::Vector3d& thrust) const;
 
     /**
+     * @brief Retrieves the local gravitational acceleration
+     *        from the active physical model.
+     *
+     * @param position Spacecraft position in MCI [m].
+     *
+     * @return Gravitational acceleration vector in MCI [m/s²].
+     */
+    Eigen::Vector3d computeGravityAcceleration(const Eigen::Vector3d& position) const;
+
+    /**
      * @brief Integrates velocity using the configured integrator.
      *
      * Wrapper function delegating numerical integration to IIntegrator.

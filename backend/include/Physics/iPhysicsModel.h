@@ -36,4 +36,16 @@ public:
      * @return Resulting acceleration vector.
      */
     virtual Eigen::Vector3d computeAcceleration(const Eigen::Vector3d& pos, const Eigen::Vector3d& vel, double mass, const Eigen::Vector3d& thrust) const = 0;
+
+    /**
+     * @brief Computes the local gravitational acceleration.
+     *
+     * @param position Position vector in MCI [m].
+     *
+     * @return Gravitational acceleration vector in MCI [m/s²].
+     *
+     * @note Gravitational acceleration is independent of
+     *       spacecraft mass and applied external forces.
+     */
+    virtual Eigen::Vector3d computeGravityAcceleration(const Eigen::Vector3d& position) const = 0;
 };

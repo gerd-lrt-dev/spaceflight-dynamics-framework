@@ -51,7 +51,7 @@ public:
      *
      * @pre The position vector must have a finite, non-zero norm.
      */
-    Eigen::Vector3d computeGravityAcceleration(const Eigen::Vector3d& position) const;
+    Eigen::Vector3d computeGravityAcceleration(const Eigen::Vector3d& position) const override;
 
     /**
      * @brief Computes the total translational acceleration.
