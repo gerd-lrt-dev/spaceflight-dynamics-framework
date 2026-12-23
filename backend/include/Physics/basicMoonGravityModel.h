@@ -29,18 +29,47 @@ public:
     BasicMoonGravityModel(const EnvironmentConfig& cfg) : configData(cfg) {}
 
     /**
-     * @brief Computes total acceleration acting on the spacecraft.
+     * @brief Computes the local lunar gravitational acceleration.
      *
-     * The resulting acceleration is the sum of gravitational acceleration
-     * and thrust acceleration.
+     * @details
+     * Evaluates the central gravitational field at the specified
+     * spacecraft position in the Moon-Centered Inertial (MCI) frame.
      *
-     * @param pos        Current position vector relative to moon center.
-     * @param vel        Current velocity vector (not used in this basic model
-     *                   but kept for interface compatibility).
-     * @param mass       Current spacecraft mass.
-     * @param thrust     Current thrust force magnitude.
-     * @param thrustDir  Normalized thrust direction vector.
-     * @return Total acceleration vector in world space.
+     * The gravitational acceleration is computed according to:
+     *
+     * \f[
+     * \mathbf{g}(\mathbf{r}) =
+     * -\frac{\mu_{Moon}}{\|\mathbf{r}\|^3}\mathbf{r}
+     * \f]
+     *
+     * The result is independent of spacecraft mass, propulsion,
+     * surface contact and other external forces.
+     *
+     * @param position Spacecraft position in MCI [m].
+     *
+     * @return Gravitational acceleration vector in MCI [m/s²].
+     *
+     * @pre The position vector must have a finite, non-zero norm.
+     */
+    Eigen::Vector3d computeGravityAcceleration(const Eigen::Vector3d& position) const;
+
+    /**
+     * @brief Computes the total translational acceleration.
+     *
+     * @details
+     * Combines the local lunar gravitational acceleration with
+     * the acceleration resulting from the applied thrust force.
+     *
+     * @param pos Spacecraft position in MCI [m].
+     * @param vel Spacecraft velocity in MCI [m/s].
+     *            Currently unused by the central gravity model.
+     * @param mass Current spacecraft mass [kg].
+     * @param thrust Resulting thrust force vector in MCI [N].
+     *
+     * @return Total translational acceleration in MCI [m/s²].
+     *
+     * @pre The spacecraft mass must be positive.
+     * @pre The position vector must have a finite, non-zero norm.
      */
     Eigen::Vector3d computeAcceleration(const Eigen::Vector3d& pos, const Eigen::Vector3d& vel, double mass, const Eigen::Vector3d& thrust) const override;
 
@@ -58,15 +87,4 @@ private:
     //********************************************
     //*********  METHODS  ************************
     //********************************************
-
-    /**
-     * @brief Computes gravitational acceleration toward the moon center.
-     *
-     * Uses an inverse-square radial gravity model:
-     * a = -μ / r² * r̂
-     *
-     * @param pos Position vector relative to moon center.
-     * @return Gravitational acceleration vector.
-     */
-    Eigen::Vector3d calcAccelerationAlignedToCenterOfMoon(const Eigen::Vector3d& pos) const;
 };
