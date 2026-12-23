@@ -139,30 +139,30 @@ public:
         ) const;
 
     /**
- * @brief Resolves a translational impact with a
- *        rotating spherical surface.
- *
- * @details
- * Projects the spacecraft position onto the surface
- * and computes the impulse required for a perfectly
- * inelastic collision with ideal sticking contact.
- *
- * Separating motion does not generate an impact impulse.
- *
- * @param position Spacecraft position in MCI [m].
- * @param velocity Pre-impact velocity in MCI [m/s].
- * @param angularVelocity Planetary angular velocity
- *        in MCI [rad/s].
- * @param mass Current spacecraft mass [kg].
- * @param surfaceRadius Radius of the spherical body [m].
- *
- * @return Surface impact evaluation result.
- *
- * @pre Geometric surface contact has been detected.
- *
- * @throws std::invalid_argument If input parameters
- *         are physically invalid or non-finite.
- */
+    * @brief Resolves a translational impact with a
+     *        rotating spherical surface.
+     *
+     * @details
+     * Projects the spacecraft position onto the surface
+     * and computes the impulse required for a perfectly
+     * inelastic collision with ideal sticking contact.
+     *
+     * Separating motion does not generate an impact impulse.
+     *
+     * @param position Spacecraft position in MCI [m].
+     * @param velocity Pre-impact velocity in MCI [m/s].
+     * @param angularVelocity Planetary angular velocity
+     *        in MCI [rad/s].
+     * @param mass Current spacecraft mass [kg].
+     * @param surfaceRadius Radius of the spherical body [m].
+     *
+     * @return Surface impact evaluation result.
+     *
+     * @pre Geometric surface contact has been detected.
+     *
+     * @throws std::invalid_argument If input parameters
+     *         are physically invalid or non-finite.
+     */
     [[nodiscard]] SurfaceImpactResult resolveImpact(
         const Eigen::Vector3d& position,
         const Eigen::Vector3d& velocity,
