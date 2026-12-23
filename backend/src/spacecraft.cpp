@@ -97,19 +97,14 @@ void spacecraft::updateMovementData(double dt)
         return;
     }
 
-    // --- Compute acceleration ---
     // --- Retrieve current spacecraft state ---
     const double mass = getTotalMass();
-
-    const Eigen::Vector3d MCI_positionCurrent = MCI_getPosition();
-
-    const Eigen::Vector3d MCI_velocityCurrent = MCI_getVelocity();
 
     // --- Initialize translational force balance ---
     TranslationalForces forces;
 
     // --- Compute local gravitational acceleration ---
-    const Eigen::Vector3d MCI_gravityAcceleration = physics_->computeGravityAcceleration(MCI_positionCurrent);
+    const Eigen::Vector3d MCI_gravityAcceleration = physics_->computeGravityAcceleration(MCI_getPosition());
 
     // --- Compute gravitational force ---
     forces.gravity = mass * MCI_gravityAcceleration;
