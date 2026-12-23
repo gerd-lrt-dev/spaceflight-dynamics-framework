@@ -306,13 +306,8 @@ public:
         const SpacecraftBodyFrame& body) const;
 
 private:
-
     /// Mean lunar reference radius [m]
     static constexpr double R_MOON = 1737400.0;
-
-    /// Lunar sidereal rotation rate [rad/s]
-    static constexpr double MOON_ROTATION_RATE =
-        2.6617e-6;
 
     /// Threshold for detecting near-parallel vectors
     static constexpr double ALIGNMENT_THRESHOLD =

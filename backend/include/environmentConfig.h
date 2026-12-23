@@ -35,13 +35,32 @@ struct EnvironmentConfig {
     const double earthGravity     = 9.80665;    ///< [m/s^2], earth gravity
 
     // Planetary informations
-    const double radiusMoon       = 1.7374e6;   ///< [m] Middle moon radius 
+    const double radiusMoon       = 1.7374e6;   ///< [m] Middle moon radius
+    static constexpr double moonRotationRate = 2.6617e-6; ///< [rad/s], Positive rotation about the MCI Z-axis
 
     // Multiplied factors
     const double muMoon = moonGravity * radiusMoon * radiusMoon; ///< [m³/s²], Moon gravitational factor
 
     // Vector constants
     const Eigen::Vector3d moonGravityVec  = {0, 0, -1.635};  ///< [m/s²], Moon gravity
+
+    /**
+     * @brief Returns the lunar angular velocity vector.
+     *
+     * @details
+     * The lunar rotation axis is assumed to coincide with
+     * the positive Z-axis of the MCI and MCMF frames.
+     *
+     * @return Lunar angular velocity vector [rad/s].
+     */
+    [[nodiscard]] static Eigen::Vector3d moonAngularVelocity()
+    {
+        return Eigen::Vector3d(
+            0.0,
+            0.0,
+            moonRotationRate
+            );
+    }
 
     // Simulation parameters
     int maxTimeStep         = 16;      ///< [ms], maximum simulation step (~60 Hz)
