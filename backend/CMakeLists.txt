@@ -136,6 +136,7 @@ add_library(moonlander_backend
     src/Automation/attitudeController.cpp
     include/Automation/iAttitudeControl.h
     include/Automation/iAttitudeControl.h
+    include/Physics/translationalForces.h
 )
 
 target_include_directories(moonlander_backend
