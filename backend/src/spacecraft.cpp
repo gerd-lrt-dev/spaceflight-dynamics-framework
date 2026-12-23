@@ -2,6 +2,7 @@
 #include "spacemath.h"
 #include "Physics/basicMoonGravityModel.h"
 #include "Physics/rigidBodyRotationalModel.h"
+#include "Physics/translationalForces.h"
 #include "Integrators/eulerIntegrator.h"
 #include "Sensory_Perception/sensorModel.h"
 
@@ -97,21 +98,27 @@ void spacecraft::updateMovementData(double dt)
     }
 
     // --- Compute acceleration ---
-    Eigen::Vector3d MCI_total_Thrust = coordTransf_.GenSBFtoMCI(requestTotalThrust(), simFrameContext_.SBF_Frame);
+    // --- Retrieve current spacecraft state ---
+    const double mass = getTotalMass();
 
-    std::cout << "MCI_total_Thrust \n"
-              << "\n X: " << MCI_total_Thrust.x()
-              << "\n Y: " << MCI_total_Thrust.y()
-              << "\n Z: " << MCI_total_Thrust.z()
-              << std::endl;
+    const Eigen::Vector3d MCI_positionCurrent = MCI_getPosition();
 
-    Eigen::Vector3d MCI_acceleration = physics_->computeAcc(MCI_getPosition(), MCI_getVelocity(), getTotalMass(), MCI_total_Thrust);
+    const Eigen::Vector3d MCI_velocityCurrent = MCI_getVelocity();
 
-    std::cout << "MCI_acceleration \n"
-              << "\n X: " << MCI_acceleration.x()
-              << "\n Y: " << MCI_acceleration.y()
-              << "\n Z: " << MCI_acceleration.z()
-              << std::endl;
+    // --- Initialize translational force balance ---
+    TranslationalForces forces;
+
+    // --- Compute local gravitational acceleration ---
+    const Eigen::Vector3d MCI_gravityAcceleration = physics_->computeGravityAcceleration(MCI_positionCurrent);
+
+    // --- Compute gravitational force ---
+    forces.gravity = mass * MCI_gravityAcceleration;
+
+    // --- Transform propulsion force from SBF to MCI ---
+    forces.thrust = coordTransf_.GenSBFtoMCI(requestTotalThrust(), simFrameContext_.SBF_Frame);
+
+    // --- Compute total translational acceleration ---
+    const Eigen::Vector3d MCI_acceleration = physics_->computeAccelerationFromForces(forces, mass);
 
     // --- Compute velocity ---
     Eigen::Vector3d MCI_velocity = physics_->computeVel(MCI_getVelocity(), MCI_acceleration, dt);
