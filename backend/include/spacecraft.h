@@ -142,6 +142,27 @@ private:
     void updateTotalMassOnFuelReduction(double emptyMass, double fuelMass);
 
     /**
+     * @brief Determines whether the spacecraft is in
+     *        geometric contact with the lunar surface.
+     *
+     * @details
+     * Compares the radial distance of the spacecraft
+     * from the lunar center with the configured lunar
+     * radius.
+     *
+     * A spacecraft located on or below the spherical
+     * surface is considered to be in geometric contact.
+     *
+     * @return true if geometric surface contact exists.
+     * @return false otherwise.
+     *
+     * @note This method evaluates geometry only.
+     *       Impact resolution, contact forces and
+     *       structural integrity are handled separately.
+     */
+    [[nodiscard]] bool hasGeometricSurfaceContact() const;
+
+    /**
      * @brief Updates all dynamic movement-related data of the spacecraft.
      *
      * This function evaluates all relevant physical models affecting the spacecraft

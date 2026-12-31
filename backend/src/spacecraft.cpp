@@ -88,6 +88,11 @@ void spacecraft::updateTotalMassOnFuelReduction(double emptyMass, double fuelMas
     state_.totalMass = emptyMass + fuelMass;
 }
 
+bool spacecraft::hasGeometricSurfaceContact() const
+{
+    return MCI_getPosition().norm() <= environmentConfig_.radiusMoon;
+}
+
 void spacecraft::updateMovementData(double dt)
 {
     // --- Pre-Checks ---
@@ -325,7 +330,7 @@ void spacecraft::updateStep(double dt)
     updateFrames(time);
 
     // Apply landing damage
-    if (state_.MCI_Position.norm() <= environmentConfig_.radiusMoon)
+    if (hasGeometricSurfaceContact())
     {
         applyLandingDamage(std::abs(simFrameContext_.ENU_State.velocity.z()));
     }
@@ -359,7 +364,7 @@ void spacecraft::updateSpacecraftIntegrity()
     }
 
     // 3. Successful touchdown
-    if (MCI_getPosition().norm() <= environmentConfig_.radiusMoon)
+    if (hasGeometricSurfaceContact())
     {
         spacecraftState_ = SpacecraftState::Landed;
         return;
