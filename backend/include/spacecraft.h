@@ -14,6 +14,7 @@
 #include "Thrust/EngineConfig.h"
 #include "Coordinates/coordinateTransformer.h"
 #include "Physics/surfaceContactModel.h"
+#include "Physics/translationalForces.h"
 
 #include <memory>
 #include <eigen3/Eigen/Dense>
@@ -184,6 +185,24 @@ private:
      *       trigger another impact resolution.
      */
     void resolveSurfaceImpact();
+
+    /**
+     * @brief Computes the external translational forces
+     *        acting on the spacecraft.
+     *
+     * @details
+     * Evaluates the local gravitational force and
+     * transforms the resulting propulsion force into
+     * the MCI frame.
+     *
+     * Surface contact forces are excluded and must be
+     * evaluated separately by the surface contact model.
+     *
+     * @param mass Current spacecraft mass [kg].
+     *
+     * @return External translational forces in MCI [N].
+     */
+    [[nodiscard]] TranslationalForces computeExternalForces(double mass) const;
 
     /**
      * @brief Updates all dynamic movement-related data of the spacecraft.

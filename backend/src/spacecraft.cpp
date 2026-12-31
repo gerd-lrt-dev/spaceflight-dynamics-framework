@@ -141,6 +141,25 @@ void spacecraft::resolveSurfaceImpact()
     surfaceContactState_ = SurfaceContactState::SurfaceBound;
 }
 
+TranslationalForces spacecraft::computeExternalForces(double mass) const
+{
+    TranslationalForces forces;
+
+    // --- Compute local gravitational acceleration ---
+
+    const Eigen::Vector3d MCI_gravityAcceleration = physics_->computeGravityAcceleration(MCI_getPosition());
+
+    // --- Compute gravitational force ---
+
+    forces.gravity = mass * MCI_gravityAcceleration;
+
+    // --- Transform propulsion force from SBF to MCI ---
+
+    forces.thrust = coordTransf_.GenSBFtoMCI(requestTotalThrust(), simFrameContext_.SBF_Frame);
+
+    return forces;
+}
+
 void spacecraft::updateMovementData(double dt)
 {
     // --- Pre-Checks ---
@@ -153,17 +172,8 @@ void spacecraft::updateMovementData(double dt)
     // --- Retrieve current spacecraft state ---
     const double mass = getTotalMass();
 
-    // --- Initialize translational force balance ---
-    TranslationalForces forces;
-
-    // --- Compute local gravitational acceleration ---
-    const Eigen::Vector3d MCI_gravityAcceleration = physics_->computeGravityAcceleration(MCI_getPosition());
-
-    // --- Compute gravitational force ---
-    forces.gravity = mass * MCI_gravityAcceleration;
-
-    // --- Transform propulsion force from SBF to MCI ---
-    forces.thrust = coordTransf_.GenSBFtoMCI(requestTotalThrust(), simFrameContext_.SBF_Frame);
+    // --- Compute external translational forces ---
+    const TranslationalForces forces = computeExternalForces(mass);
 
     // --- Compute total translational acceleration ---
     const Eigen::Vector3d MCI_acceleration = physics_->computeAccelerationFromForces(forces, mass);
