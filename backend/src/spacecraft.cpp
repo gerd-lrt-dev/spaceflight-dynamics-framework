@@ -241,6 +241,65 @@ void spacecraft::updateMovementData(double dt)
     //setGload(GLoad);
 }
 
+bool spacecraft::updateSurfaceBoundKinematics(double dt)
+{
+    // --- Retrieve current spacecraft mass ---
+
+    const double mass = getTotalMass();
+
+    // --- Compute external translational forces ---
+
+    TranslationalForces forces = computeExternalForces(mass);
+
+    // --- Retrieve lunar angular velocity ---
+
+    const Eigen::Vector3d moonAngularVelocity =
+        EnvironmentConfig::moonAngularVelocity();
+
+    // --- Evaluate surface reaction force ---
+
+    const SurfaceContactResult contact =
+        surfaceContactModel_.computeReactionForce(
+            MCI_getPosition(),
+            forces.total(),
+            moonAngularVelocity,
+            mass
+            );
+
+    // --- Evaluate contact loss ---
+
+    if (!contact.contactMaintained)
+    {
+        return false;
+    }
+
+    // --- Apply surface reaction force ---
+
+    forces.contact = contact.reactionForce;
+
+    // --- Propagate position with lunar rotation ---
+
+    const Eigen::AngleAxisd lunarRotation(
+        EnvironmentConfig::moonRotationRate * dt,
+        Eigen::Vector3d::UnitZ()
+        );
+
+    const Eigen::Vector3d MCI_position =
+        lunarRotation * MCI_getPosition();
+
+    // --- Compute inertial surface velocity ---
+
+    const Eigen::Vector3d MCI_velocity =
+        moonAngularVelocity.cross(MCI_position);
+
+    // --- Commit translational state ---
+
+    setPosition(MCI_position);
+    setVelocity(MCI_velocity);
+
+    return true;
+}
+
 void spacecraft::updateMovementDataToZero(double dt)
 {
     Eigen::Vector3d zeroVector = {0.0, 0.0, 0.0};
