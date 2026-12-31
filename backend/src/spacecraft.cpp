@@ -93,6 +93,54 @@ bool spacecraft::hasGeometricSurfaceContact() const
     return MCI_getPosition().norm() <= environmentConfig_.radiusMoon;
 }
 
+void spacecraft::resolveSurfaceImpact()
+{
+    // --- Exclude existing surface contact ---
+
+    if (surfaceContactState_ == SurfaceContactState::SurfaceBound)
+    {
+        return;
+    }
+
+    // --- Evaluate geometric surface contact ---
+
+    if (!hasGeometricSurfaceContact())
+    {
+        return;
+    }
+
+    // --- Resolve translational impact ---
+
+    const SurfaceImpactResult impact =
+        surfaceContactModel_.resolveImpact(
+            MCI_getPosition(),
+            MCI_getVelocity(),
+            EnvironmentConfig::moonAngularVelocity(),
+            getTotalMass(),
+            environmentConfig_.radiusMoon
+            );
+
+    // --- Exclude stationary and separating motion ---
+
+    if (!impact.impactResolved)
+    {
+        return;
+    }
+
+    // --- Commit post-impact state ---
+
+    setPosition(impact.contactPosition);
+    setVelocity(impact.postImpactVelocity);
+
+    // --- Apply impact-induced structural damage ---
+
+    applyLandingDamage(impact.normalImpactSpeed);
+
+    // --- Establish surface contact ---
+
+    surfaceContactState_ = SurfaceContactState::SurfaceBound;
+}
+
 void spacecraft::updateMovementData(double dt)
 {
     // --- Pre-Checks ---

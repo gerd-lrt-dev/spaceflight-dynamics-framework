@@ -163,6 +163,29 @@ private:
     [[nodiscard]] bool hasGeometricSurfaceContact() const;
 
     /**
+     * @brief Resolves a newly occurring spacecraft impact
+     *        with the lunar surface.
+     *
+     * @details
+     * Evaluates geometric surface contact and delegates
+     * the impact resolution to the surface contact model.
+     *
+     * If an impact is resolved, the corrected position
+     * and post-impact velocity are committed to the
+     * spacecraft state vector.
+     *
+     * Landing damage is evaluated using the pre-impact
+     * normal approach speed.
+     *
+     * The physical contact state is subsequently
+     * transitioned to SurfaceBound.
+     *
+     * @note Existing surface-bound contact does not
+     *       trigger another impact resolution.
+     */
+    void resolveSurfaceImpact();
+
+    /**
      * @brief Updates all dynamic movement-related data of the spacecraft.
      *
      * This function evaluates all relevant physical models affecting the spacecraft
