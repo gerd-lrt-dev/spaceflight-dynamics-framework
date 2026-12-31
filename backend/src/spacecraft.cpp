@@ -312,10 +312,22 @@ bool spacecraft::updateSurfaceBoundKinematics(double dt)
 
     const Eigen::Vector3d MCI_velocity = moonAngularVelocity.cross(MCI_position);
 
-    // --- Commit translational state ---
+    // --- Propagate attitude with lunar rotation ---
+
+    const Eigen::Quaterniond lunarRotationQuaternion(lunarRotation);
+
+    const Eigen::Quaterniond IB_orientation = (lunarRotationQuaternion * IB_getOrientation()).normalized();
+
+    // --- Transform lunar angular velocity into SBF ---
+
+    const Eigen::Vector3d SBF_angularVelocity = IB_orientation.conjugate() * moonAngularVelocity;
+
+    // --- Commit translational and rotational state ---
 
     setPosition(MCI_position);
     setVelocity(MCI_velocity);
+    setOrientation(IB_orientation);
+    setAngularVelocity(SBF_angularVelocity);
 
     return true;
 }

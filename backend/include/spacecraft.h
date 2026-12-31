@@ -226,25 +226,33 @@ private:
     void updateMovementData(double dt);
 
     /**
-     * @brief Propagates spacecraft translational kinematics
-     *        while constrained to the rotating lunar surface.
+     * @brief Propagates spacecraft kinematics while
+     *        constrained to the rotating lunar surface.
      *
      * @details
      * Evaluates external forces and determines the required
      * surface reaction force for ideal sticking contact.
      *
-     * While contact is maintained, the spacecraft position
-     * is propagated analytically using lunar rotation.
-     * The inertial velocity is derived from the resulting
-     * surface motion.
+     * Translational and rotational motion are constrained
+     * to the lunar surface while contact is maintained.
+     *
+     * Position and attitude are propagated analytically
+     * using lunar rotation.
+     *
+     * Inertial velocity and body-frame angular velocity
+     * are derived from the corresponding rigid-body
+     * kinematic constraints.
      *
      * @param dt Simulation time step [s].
      *
      * @return true if surface contact is maintained and
-     *         the translational state has been propagated.
+     *         the spacecraft state has been propagated.
      * @return false if the surface cannot maintain contact.
      *
      * @pre The spacecraft is in surface-bound motion.
+     *
+     * @note Relative sliding, tipping and rotational
+     *       compliance are excluded from this model.
      */
     [[nodiscard]] bool updateSurfaceBoundKinematics(double dt);
 
