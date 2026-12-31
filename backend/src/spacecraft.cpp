@@ -90,7 +90,18 @@ void spacecraft::updateTotalMassOnFuelReduction(double emptyMass, double fuelMas
 
 bool spacecraft::hasGeometricSurfaceContact() const
 {
-    return MCI_getPosition().norm() <= environmentConfig_.radiusMoon;
+    // --- Numerical tolerance for established contact ---
+
+    constexpr double surfaceContactTolerance = 1.0e-8; // [m]
+
+    const double tolerance =
+        surfaceContactState_ == SurfaceContactState::SurfaceBound
+            ? surfaceContactTolerance
+            : 0.0;
+
+    // --- Evaluate geometric surface contact ---
+
+    return MCI_getPosition().norm() <= environmentConfig_.radiusMoon + tolerance;
 }
 
 void spacecraft::resolveSurfaceImpact()
@@ -253,8 +264,7 @@ bool spacecraft::updateSurfaceBoundKinematics(double dt)
 
     // --- Retrieve lunar angular velocity ---
 
-    const Eigen::Vector3d moonAngularVelocity =
-        EnvironmentConfig::moonAngularVelocity();
+    const Eigen::Vector3d moonAngularVelocity = EnvironmentConfig::moonAngularVelocity();
 
     // --- Evaluate surface reaction force ---
 
@@ -284,8 +294,11 @@ bool spacecraft::updateSurfaceBoundKinematics(double dt)
         Eigen::Vector3d::UnitZ()
         );
 
+    // --- Enforce radial surface constraint ---
+
     const Eigen::Vector3d MCI_position =
-        lunarRotation * MCI_getPosition();
+        environmentConfig_.radiusMoon *
+        (lunarRotation * MCI_getPosition()).normalized();
 
     // --- Compute inertial surface velocity ---
 

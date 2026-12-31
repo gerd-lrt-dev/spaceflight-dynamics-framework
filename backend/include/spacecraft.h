@@ -160,6 +160,10 @@ private:
      * @note This method evaluates geometry only.
      *       Impact resolution, contact forces and
      *       structural integrity are handled separately.
+     *
+     * @note A numerical radial tolerance is applied to
+     *       established surface contact to compensate for
+     *       floating-point round-off errors.
      */
     [[nodiscard]] bool hasGeometricSurfaceContact() const;
 
