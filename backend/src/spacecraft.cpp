@@ -242,7 +242,7 @@ void spacecraft::updateMovementData(double dt)
     // --- TODO: Update total mass ---
     // ...
 
-    updateGLoad(MCI_acceleration, environmentConfig_.moonGravityVec);
+    updateGLoad(MCI_acceleration, forces.gravity / mass);
 
     // --- Commit to state vector ---
     setVelocity(MCI_velocity);
@@ -287,6 +287,14 @@ bool spacecraft::updateSurfaceBoundKinematics(double dt)
 
     forces.contact = contact.reactionForce;
 
+    // --- Compute total translational acceleration ---
+
+    const Eigen::Vector3d MCI_acceleration = physics_->computeAccelerationFromForces(forces, mass);
+
+    // --- Update accelerometer measurement ---
+
+    updateGLoad(MCI_acceleration, forces.gravity / mass);
+
     // --- Propagate position with lunar rotation ---
 
     const Eigen::AngleAxisd lunarRotation(
@@ -302,8 +310,7 @@ bool spacecraft::updateSurfaceBoundKinematics(double dt)
 
     // --- Compute inertial surface velocity ---
 
-    const Eigen::Vector3d MCI_velocity =
-        moonAngularVelocity.cross(MCI_position);
+    const Eigen::Vector3d MCI_velocity = moonAngularVelocity.cross(MCI_position);
 
     // --- Commit translational state ---
 
@@ -355,11 +362,7 @@ void spacecraft::updateFrames(double t)
 
 void spacecraft::updateGLoad(const Eigen::Vector3d& totalAcceleration, const Eigen::Vector3d& gravityAcceleration)
 {
-    bool isLanded = false;
-
-    if (spacecraftState_ == SpacecraftState::Landed) isLanded = true;
-
-    GLoad = physics_->computeGLoad(totalAcceleration, environmentConfig_.moonGravityVec, isLanded);
+    GLoad = physics_->computeGLoad(totalAcceleration, gravityAcceleration);
 }
 
 void spacecraft::setSpacecraftState(SpacecraftState newState)

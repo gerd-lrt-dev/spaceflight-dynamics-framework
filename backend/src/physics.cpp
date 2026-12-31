@@ -119,8 +119,8 @@ Eigen::Quaterniond physics::computeAttitude(const Eigen::Quaterniond& attitude, 
     return integrator_->integrateQuaternion(attitude, SBF_angularVelocity, dt);
 }
 
-double physics::computeGLoad(const Eigen::Vector3d& totalAcceleration, const Eigen::Vector3d& gravityAcceleration, bool isLanded)
+double physics::computeGLoad(const Eigen::Vector3d& totalAcceleration, const Eigen::Vector3d& gravityAcceleration)
 {
-    return sensor_->computeGLoad(totalAcceleration, gravityAcceleration, isLanded);
+    return sensor_->computeGLoad(totalAcceleration, gravityAcceleration);
 }
 

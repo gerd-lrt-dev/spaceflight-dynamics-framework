@@ -1,25 +1,12 @@
 #include "Sensory_Perception/sensorModel.h"
 
-double SensorModel::computeGLoad(const Eigen::Vector3d& totalAcceleration, const Eigen::Vector3d& gravityAcceleration, bool isLanded) const
+double SensorModel::computeGLoad(const Eigen::Vector3d& totalAcceleration, const Eigen::Vector3d& gravityAcceleration) const
 {
-    // Counterforce upon ground contact
-    Eigen::Vector3d groundReaction = - gravityAcceleration;
+    // --- Compute proper acceleration ---
 
-    Eigen::Vector3d properAcceleration = {0.0, 0.0, 0.0};
+    const Eigen::Vector3d properAcceleration = totalAcceleration - gravityAcceleration;
 
-    // Berechne Proper Acceleration
-    if (isLanded)
-    {
-        properAcceleration = totalAcceleration - gravityAcceleration - groundReaction;
-    }
-    else
-    {
-        properAcceleration = totalAcceleration - gravityAcceleration;
-    }
+    // --- Normalize to standard Earth gravity ---
 
-
-    double properNorm = properAcceleration.norm();
-    double gLoad = properNorm / configData.earthGravity;
-
-    return gLoad;
+    return properAcceleration.norm() / configData.earthGravity;
 }

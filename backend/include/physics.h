@@ -243,7 +243,7 @@ public:
      *
      * @see Eigen::Vector3d
      */
-    double computeGLoad(const Eigen::Vector3d& totalAcceleration, const Eigen::Vector3d& gravityAcceleration, bool isLanded);
+    double computeGLoad(const Eigen::Vector3d& totalAcceleration, const Eigen::Vector3d& gravityAcceleration);
 };
 
 #endif
