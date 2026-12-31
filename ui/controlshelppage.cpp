@@ -3,6 +3,7 @@
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QScrollArea>
 
 ControlsHelpPage::ControlsHelpPage(QWidget *parent)
     : QWidget(parent)
@@ -57,7 +58,17 @@ void ControlsHelpPage::setupUI()
         "}"
         );
 
-    mainLayout = new QVBoxLayout(this);
+    // Keep the rows at their minimum size when the stacked page shrinks.
+    auto *pageLayout = new QVBoxLayout(this);
+    pageLayout->setContentsMargins(0, 0, 0, 0);
+
+    auto *scrollArea = new QScrollArea(this);
+    scrollArea->setFrameShape(QFrame::NoFrame);
+    scrollArea->setWidgetResizable(true);
+    pageLayout->addWidget(scrollArea);
+
+    auto *content = new QWidget;
+    mainLayout = new QVBoxLayout(content);
 
     mainLayout->setContentsMargins(40, 30, 40, 30);
     mainLayout->setSpacing(24);
@@ -201,6 +212,7 @@ void ControlsHelpPage::setupUI()
     mainLayout->addWidget(info);
 
     mainLayout->addStretch();
+    scrollArea->setWidget(content);
 }
 
 QWidget* ControlsHelpPage::createControlRow(
