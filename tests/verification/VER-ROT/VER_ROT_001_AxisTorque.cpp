@@ -25,7 +25,7 @@ public:
 
 class DummySensor : public ISensor{
 public:
-    double computeGLoad(const Eigen::Vector3d&, const Eigen::Vector3d&, bool) const override
+    double computeGLoad(const Eigen::Vector3d&, const Eigen::Vector3d&) const override
     {
         return 0.0;
     }
