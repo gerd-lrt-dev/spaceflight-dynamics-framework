@@ -1,5 +1,5 @@
 /**
- * @file VER_TRA_002_SurfaceContact.cpp
+ * @file VER_TRA_003_SurfaceContact.cpp
  * @brief B19 regression for rotating lunar contact and propulsion authority.
  *
  * The equatorial fixture starts with the local inertial surface velocity.
@@ -56,14 +56,14 @@ void checkCommands(spacecraft& s, bool allowed)
         EXPECT_NEAR(jet.targetThrust, allowed ? 40 : 0, 1e-9);
 }
 
-TEST(VER_TRA_002_SurfaceContact, OperationalAcceptsCommands)
+TEST(VER_TRA_003_SurfaceContact, OperationalAcceptsCommands)
 {
     spacecraft s(lander(100, 0), MissionContext{});
     ASSERT_EQ(s.getSpacecraftState(), Status::Operational);
     checkCommands(s, true);
 }
 
-TEST(VER_TRA_002_SurfaceContact, StationaryStartBlocksCommandsBeforeFirstStep)
+TEST(VER_TRA_003_SurfaceContact, StationaryStartBlocksCommandsBeforeFirstStep)
 {
     for (auto frame : {InitialStateFrame::MCI, InitialStateFrame::ENU})
     {
@@ -103,13 +103,13 @@ void checkImpact(double speed, Status expected)
     EXPECT_NEAR(s.getGload(), (1.635 - omega * omega * radius) / 9.80665, 1e-10);
 }
 
-TEST(VER_TRA_002_SurfaceContact, LandedRemainsBound) { checkImpact(1, Status::Landed); }
-TEST(VER_TRA_002_SurfaceContact, CrashedRemainsBound) { checkImpact(3, Status::Crashed); }
-TEST(VER_TRA_002_SurfaceContact, DestroyedRemainsBound) { checkImpact(5, Status::Destroyed); }
+TEST(VER_TRA_003_SurfaceContact, LandedRemainsBound) { checkImpact(1, Status::Landed); }
+TEST(VER_TRA_003_SurfaceContact, CrashedRemainsBound) { checkImpact(3, Status::Crashed); }
+TEST(VER_TRA_003_SurfaceContact, DestroyedRemainsBound) { checkImpact(5, Status::Destroyed); }
 
 // A descending lander builds up thrust before contact. The shutdown
 // removes the command, while the PT1 actuator can still cause liftoff.
-TEST(VER_TRA_002_SurfaceContact, ResidualThrustCanReleaseContact)
+TEST(VER_TRA_003_SurfaceContact, ResidualThrustCanReleaseContact)
 {
     spacecraft s(lander(1.0, -2), MissionContext{});
     s.setMainEngineThrust(1);
@@ -125,7 +125,7 @@ TEST(VER_TRA_002_SurfaceContact, ResidualThrustCanReleaseContact)
     EXPECT_DOUBLE_EQ(s.getIntegrity(), integrity);
 }
 
-TEST(VER_TRA_002_SurfaceContact, MaintainsTiltOverOneLunarRotation)
+TEST(VER_TRA_003_SurfaceContact, MaintainsTiltOverOneLunarRotation)
 {
     auto c = lander(0, 0);
     c.IB_initialRot = Eigen::AngleAxisd(0.7, Vec::UnitY());
@@ -147,7 +147,7 @@ TEST(VER_TRA_002_SurfaceContact, MaintainsTiltOverOneLunarRotation)
     }
 }
 
-TEST(VER_TRA_002_SurfaceContact, RequiresPositiveNormalReaction)
+TEST(VER_TRA_003_SurfaceContact, RequiresPositiveNormalReaction)
 {
     const SurfaceContactModel model;
     const Vec r(radius, 0, 0);
@@ -165,7 +165,7 @@ TEST(VER_TRA_002_SurfaceContact, RequiresPositiveNormalReaction)
     }
 }
 
-TEST(VER_TRA_002_SurfaceContact, SingleInelasticImpulseRelativeToMovingSurface)
+TEST(VER_TRA_003_SurfaceContact, SingleInelasticImpulseRelativeToMovingSurface)
 {
     const SurfaceContactModel model;
     const Vec w(0, 0, omega);
