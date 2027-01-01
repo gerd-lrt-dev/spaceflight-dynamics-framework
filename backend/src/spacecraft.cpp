@@ -51,6 +51,10 @@ void spacecraft::setDefaultValues()
 
     initializeSurfaceContactState();
 
+    // --- Synchronize initial operational state ---
+
+    updateSpacecraftIntegrity();
+
     // ---------------------------------------------------------
     // Spacecraft body-frame origin
     // ---------------------------------------------------------
@@ -158,6 +162,11 @@ bool spacecraft::hasGeometricSurfaceContact() const
     // --- Evaluate geometric surface contact ---
 
     return MCI_getPosition().norm() <= environmentConfig_.radiusMoon + tolerance;
+}
+
+bool spacecraft::isPropulsionCommandAllowed() const
+{
+    return spacecraftState_ == SpacecraftState::Operational;
 }
 
 void spacecraft::resolveSurfaceImpact()
@@ -550,7 +559,7 @@ void spacecraft::updateStep(double dt)
 
     // --- Enforce operational propulsion restrictions ---
 
-    if (spacecraftState_ != SpacecraftState::Operational)
+    if (!isPropulsionCommandAllowed())
     {
         thrustOrchestration.shutDownAllEngines();
     }
@@ -594,22 +603,36 @@ void spacecraft::updateSpacecraftIntegrity()
 
 void spacecraft::setMainEngineThrust(const double &targetThrustInPercentage)
 {
-    (getSpacecraftState() == SpacecraftState::Operational) ? thrustOrchestration.setTargetThrustInPercentage(EngineType::MainEngine, targetThrustInPercentage) : thrustOrchestration.setTargetThrustInPercentage(EngineType::MainEngine, 0.0);
+    const double permittedCommand = isPropulsionCommandAllowed() ? targetThrustInPercentage : 0.0;
+
+    thrustOrchestration.setTargetThrustInPercentage(EngineType::MainEngine, permittedCommand);
 }
 
 void spacecraft::setTargetRCSThrust(const Eigen::Vector3d &targetThrustInPercentage, const EngineType &engineType)
 {
+    const Eigen::Vector3d permittedCommand = isPropulsionCommandAllowed() ? targetThrustInPercentage : Eigen::Vector3d::Zero();
+
     if (engineType == EngineType::RCS_translation)
     {
-        (getSpacecraftState() == SpacecraftState::Operational) ? thrustOrchestration.setTargetThrustInPercentage(EngineType::RCS_translation, 0.0, targetThrustInPercentage) : thrustOrchestration.setTargetThrustInPercentage(EngineType::RCS_translation, 0.0, {0.0, 0.0, 0.0});
+        thrustOrchestration.setTargetThrustInPercentage(
+            EngineType::RCS_translation,
+            0.0,
+            permittedCommand
+            );
     }
     else if (engineType == EngineType::RCS_rotation)
     {
-        (getSpacecraftState() == SpacecraftState::Operational) ? thrustOrchestration.setRCSRotationTargetThrustInPercentage(targetThrustInPercentage, spacecraftConfig_.centerOfMass) : thrustOrchestration.setRCSRotationTargetThrustInPercentage({0.0, 0.0, 0.0}, spacecraftConfig_.centerOfMass);
+        thrustOrchestration.setRCSRotationTargetThrustInPercentage(
+            permittedCommand,
+            spacecraftConfig_.centerOfMass
+            );
     }
     else
     {
-        std::cerr << "Engine type <" << engineTypeToString(engineType) << "> does not match any configured engine Type!" << std::endl;
+        std::cerr << "Engine type <"
+                  << engineTypeToString(engineType)
+                  << "> does not match any configured engine type!"
+                  << std::endl;
     }
 }
 

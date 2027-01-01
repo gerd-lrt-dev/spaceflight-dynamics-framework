@@ -182,6 +182,22 @@ private:
     [[nodiscard]] bool hasGeometricSurfaceContact() const;
 
     /**
+     * @brief Determines whether propulsion commands
+     *        are permitted in the current spacecraft state.
+     *
+     * @details
+     * Main engine and reaction control system commands
+     * are permitted exclusively during operational flight.
+     *
+     * @return true if propulsion commands are permitted.
+     * @return false otherwise.
+     *
+     * @note Existing actuator dynamics remain active
+     *       independently of command authority.
+     */
+    [[nodiscard]] bool isPropulsionCommandAllowed() const;
+
+    /**
      * @brief Resolves a newly occurring spacecraft impact
      *        with the lunar surface.
      *
