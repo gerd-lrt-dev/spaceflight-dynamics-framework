@@ -13,6 +13,8 @@
 #include "Controller/iController.h"
 #include "Thrust/EngineConfig.h"
 #include "Coordinates/coordinateTransformer.h"
+#include "Physics/surfaceContactModel.h"
+#include "Physics/translationalForces.h"
 
 #include <memory>
 #include <eigen3/Eigen/Dense>
@@ -51,8 +53,29 @@ private:
     SimulationFrameContext simFrameContext_;    ///< Stores position & velocity states in all different frames.
     MissionContext missionContext_;
     CoordinateTransformer coordTransf_;         ///< Object of coordinate transformation class for transformation calculations
+    SurfaceContactModel surfaceContactModel_;   ///< Evaluates surface raction forces and resolves translational impact events.
 
-    CoordinateTransformer::SpacecraftBodyFrame originState_;       ///< Initial State of spacecraft in MCI. This struct is needed for all coordinate transformation procedures
+    CoordinateTransformer::SpacecraftBodyFrame originState_;       ///< Initial State of spacecraft in MCI. This struct is needed for all coordinate transformation procedures.
+
+    /**
+     * @enum SurfaceContactState
+     * @brief Represents the translational contact condition
+     *        between the spacecraft and the lunar surface.
+     *
+     * @details
+     * The contact state is independent of the structural
+     * integrity and operational status of the spacecraft.
+     */
+    enum class SurfaceContactState
+    {
+        FreeFlight,    ///< Unconstrained translational motion.
+        SurfaceBound   ///< Motion constrained to the rotating surface.
+    };
+
+    /**
+     * @brief Current physical surface contact condition.
+     */
+    SurfaceContactState surfaceContactState_ = SurfaceContactState::FreeFlight;
 
     double dt = 0;                  ///< [s] Time steps. Provided by updateTime.
     double time = 0;                ///< [s] Absolute time. Will be added by dt from udpateTime.
@@ -81,6 +104,20 @@ private:
      * Called automatically in the constructor.
      */
     void setDefaultValues();
+
+    /**
+     * @brief Initializes the physical surface contact state
+     *        from the initial spacecraft kinematics.
+     *
+     * @details
+     * Detects spacecraft initialized at rest relative
+     * to the rotating lunar surface and establishes
+     * translational and rotational surface constraints.
+     *
+     * No impact impulse or landing damage is generated
+     * during stationary surface initialization.
+     */
+    void initializeSurfaceContactState();
 
     /**
      * @brief Initializes all mission-dependent reference frames.
@@ -120,6 +157,110 @@ private:
     void updateTotalMassOnFuelReduction(double emptyMass, double fuelMass);
 
     /**
+     * @brief Determines whether the spacecraft is in
+     *        geometric contact with the lunar surface.
+     *
+     * @details
+     * Compares the radial distance of the spacecraft
+     * from the lunar center with the configured lunar
+     * radius.
+     *
+     * A spacecraft located on or below the spherical
+     * surface is considered to be in geometric contact.
+     *
+     * @return true if geometric surface contact exists.
+     * @return false otherwise.
+     *
+     * @note This method evaluates geometry only.
+     *       Impact resolution, contact forces and
+     *       structural integrity are handled separately.
+     *
+     * @note A numerical radial tolerance is applied to
+     *       established surface contact to compensate for
+     *       floating-point round-off errors.
+     */
+    [[nodiscard]] bool hasGeometricSurfaceContact() const;
+
+    /**
+     * @brief Determines whether propulsion commands
+     *        are permitted in the current spacecraft state.
+     *
+     * @details
+     * Main engine and reaction control system commands
+     * are permitted exclusively during operational flight.
+     *
+     * @return true if propulsion commands are permitted.
+     * @return false otherwise.
+     *
+     * @note Existing actuator dynamics remain active
+     *       independently of command authority.
+     */
+    [[nodiscard]] bool isPropulsionCommandAllowed() const;
+
+    /**
+     * @brief Resolves a newly occurring spacecraft impact
+     *        with the lunar surface.
+     *
+     * @details
+     * Evaluates geometric surface contact and delegates
+     * the impact resolution to the surface contact model.
+     *
+     * If an impact is resolved, the corrected position
+     * and post-impact velocity are committed to the
+     * spacecraft state vector.
+     *
+     * Landing damage is evaluated using the pre-impact
+     * normal approach speed.
+     *
+     * The physical contact state is subsequently
+     * transitioned to SurfaceBound.
+     *
+     * @note Existing surface-bound contact does not
+     *       trigger another impact resolution.
+     */
+    void resolveSurfaceImpact();
+
+    /**
+     * @brief Computes the external translational forces
+     *        acting on the spacecraft.
+     *
+     * @details
+     * Evaluates the local gravitational force and
+     * transforms the resulting propulsion force into
+     * the MCI frame.
+     *
+     * Surface contact forces are excluded and must be
+     * evaluated separately by the surface contact model.
+     *
+     * @param mass Current spacecraft mass [kg].
+     *
+     * @return External translational forces in MCI [N].
+     */
+    [[nodiscard]] TranslationalForces computeExternalForces(double mass) const;
+
+    /**
+     * @brief Updates spacecraft kinematics according to
+     *        the current physical surface contact state.
+     *
+     * @details
+     * Selects between unconstrained flight dynamics and
+     * surface-bound kinematics.
+     *
+     * If surface contact cannot be maintained, the
+     * spacecraft transitions to free flight and is
+     * propagated within the current simulation step.
+     *
+     * Newly occurring surface impacts are resolved
+     * following free-flight propagation.
+     *
+     * @param dt Simulation time step [s].
+     *
+     * @note Physical contact transitions are independent
+     *       of structural integrity and operational state.
+     */
+    void updateKinematics(double dt);
+
+    /**
      * @brief Updates all dynamic movement-related data of the spacecraft.
      *
      * This function evaluates all relevant physical models affecting the spacecraft
@@ -137,12 +278,35 @@ private:
     void updateMovementData(double dt);
 
     /**
-     * @brief Updates all dynamic movement-related data of the spacecraft to zero
-     * @param dt
+     * @brief Propagates spacecraft kinematics while
+     *        constrained to the rotating lunar surface.
      *
-     * Function is used for landed or crashed states
+     * @details
+     * Evaluates external forces and determines the required
+     * surface reaction force for ideal sticking contact.
+     *
+     * Translational and rotational motion are constrained
+     * to the lunar surface while contact is maintained.
+     *
+     * Position and attitude are propagated analytically
+     * using lunar rotation.
+     *
+     * Inertial velocity and body-frame angular velocity
+     * are derived from the corresponding rigid-body
+     * kinematic constraints.
+     *
+     * @param dt Simulation time step [s].
+     *
+     * @return true if surface contact is maintained and
+     *         the spacecraft state has been propagated.
+     * @return false if the surface cannot maintain contact.
+     *
+     * @pre The spacecraft is in surface-bound motion.
+     *
+     * @note Relative sliding, tipping and rotational
+     *       compliance are excluded from this model.
      */
-    void updateMovementDataToZero(double dt);
+    [[nodiscard]] bool updateSurfaceBoundKinematics(double dt);
 
     /**
      * @brief Updates all derived coordinate frame representations of the spacecraft state.

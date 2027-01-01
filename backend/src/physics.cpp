@@ -1,7 +1,7 @@
 #include "physics.h"
 #include <eigen3/Eigen/Dense>
-#include <iostream>
-#include <iomanip>
+#include <cmath>
+#include <stdexcept>
 // constructor - destructor ---------------------------------------
 
 physics::~physics()
@@ -12,6 +12,21 @@ physics::~physics()
 Eigen::Vector3d physics::computeAcc(const Eigen::Vector3d& pos, const Eigen::Vector3d& vel, double mass, const Eigen::Vector3d& thrust) const
 {
     return model_->computeAcceleration(pos, vel, mass, thrust);
+}
+
+Eigen::Vector3d physics::computeGravityAcceleration(const Eigen::Vector3d& position) const
+{
+    return model_->computeGravityAcceleration(position);
+}
+
+Eigen::Vector3d physics::computeAccelerationFromForces(const TranslationalForces& forces, double mass) const
+{
+    if (!std::isfinite(mass) || mass <= 0.0)
+    {
+        throw std::invalid_argument("Spacecraft mass must be finite and positive.");
+    }
+
+    return forces.total() / mass;
 }
 
 Eigen::Vector3d physics::computeVel(const Eigen::Vector3d& vel, const Eigen::Vector3d& acc, double dt) const
@@ -104,8 +119,8 @@ Eigen::Quaterniond physics::computeAttitude(const Eigen::Quaterniond& attitude, 
     return integrator_->integrateQuaternion(attitude, SBF_angularVelocity, dt);
 }
 
-double physics::computeGLoad(const Eigen::Vector3d& totalAcceleration, const Eigen::Vector3d& gravityAcceleration, bool isLanded)
+double physics::computeGLoad(const Eigen::Vector3d& totalAcceleration, const Eigen::Vector3d& gravityAcceleration)
 {
-    return sensor_->computeGLoad(totalAcceleration, gravityAcceleration, isLanded);
+    return sensor_->computeGLoad(totalAcceleration, gravityAcceleration);
 }
 

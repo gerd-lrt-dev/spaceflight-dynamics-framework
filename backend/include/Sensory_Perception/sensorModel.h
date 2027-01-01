@@ -44,7 +44,7 @@ public:
      * @param gravityAcceleration Gravitational acceleration vector.
      * @return Scalar g-load value in multiples of Earth gravity.
      */
-    double computeGLoad(const Eigen::Vector3d& totalAcceleration, const Eigen::Vector3d& gravityAcceleration, bool isLanded) const override;
+    double computeGLoad(const Eigen::Vector3d& totalAcceleration, const Eigen::Vector3d& gravityAcceleration) const override;
 
 private:
     /**

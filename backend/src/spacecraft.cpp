@@ -2,6 +2,7 @@
 #include "spacemath.h"
 #include "Physics/basicMoonGravityModel.h"
 #include "Physics/rigidBodyRotationalModel.h"
+#include "Physics/translationalForces.h"
 #include "Integrators/eulerIntegrator.h"
 #include "Sensory_Perception/sensorModel.h"
 
@@ -45,6 +46,15 @@ void spacecraft::setDefaultValues()
         state_.MCI_Position = initialMCI.position;
         state_.MCI_Velocity = initialMCI.velocity;
     }
+
+    // --- Initialize physical surface contact state ---
+
+    initializeSurfaceContactState();
+
+    // --- Synchronize initial operational state ---
+
+    updateSpacecraftIntegrity();
+
     // ---------------------------------------------------------
     // Spacecraft body-frame origin
     // ---------------------------------------------------------
@@ -73,6 +83,57 @@ void spacecraft::setDefaultValues()
     //std::vector<double> thrust = compute_optimization(h0, v0, m0, 0.5);
 }
 
+void spacecraft::initializeSurfaceContactState()
+{
+    // --- Reset physical contact state ---
+
+    surfaceContactState_ = SurfaceContactState::FreeFlight;
+
+    // --- Define numerical tolerances ---
+
+    constexpr double positionTolerance = 1.0e-8; // [m]
+    constexpr double velocityTolerance = 1.0e-10; // [m/s]
+
+    // --- Evaluate initial surface proximity ---
+
+    if (std::abs(MCI_getPosition().norm() - environmentConfig_.radiusMoon) > positionTolerance)
+    {
+        return;
+    }
+
+    // --- Retrieve lunar angular velocity ---
+
+    const Eigen::Vector3d moonAngularVelocity = EnvironmentConfig::moonAngularVelocity();
+
+    // --- Compute surface velocity ---
+
+    const Eigen::Vector3d surfaceVelocity = moonAngularVelocity.cross(MCI_getPosition());
+
+    // --- Evaluate relative velocity ---
+
+    const Eigen::Vector3d relativeVelocity = MCI_getVelocity() - surfaceVelocity;
+
+    if (relativeVelocity.norm() > velocityTolerance)
+    {
+        return;
+    }
+
+    // --- Establish translational surface constraint ---
+
+    const Eigen::Vector3d contactPosition = environmentConfig_.radiusMoon * MCI_getPosition().normalized();
+
+    setPosition(contactPosition);
+    setVelocity(moonAngularVelocity.cross(contactPosition));
+
+    // --- Establish rotational surface constraint ---
+
+    setAngularVelocity(IB_getOrientation().normalized().conjugate() * moonAngularVelocity);
+
+    // --- Establish initial surface contact ---
+
+    surfaceContactState_ = SurfaceContactState::SurfaceBound;
+}
+
 void spacecraft::initializeMissionFrames(double t0)
 {
     missionContext_.MCMF_landingSite    = coordTransf_.MSCtoMCMF(missionContext_.MSC_LandingSite);
@@ -87,6 +148,125 @@ void spacecraft::updateTotalMassOnFuelReduction(double emptyMass, double fuelMas
     state_.totalMass = emptyMass + fuelMass;
 }
 
+bool spacecraft::hasGeometricSurfaceContact() const
+{
+    // --- Numerical tolerance for established contact ---
+
+    constexpr double surfaceContactTolerance = 1.0e-8; // [m]
+
+    const double tolerance =
+        surfaceContactState_ == SurfaceContactState::SurfaceBound
+            ? surfaceContactTolerance
+            : 0.0;
+
+    // --- Evaluate geometric surface contact ---
+
+    return MCI_getPosition().norm() <= environmentConfig_.radiusMoon + tolerance;
+}
+
+bool spacecraft::isPropulsionCommandAllowed() const
+{
+    return spacecraftState_ == SpacecraftState::Operational;
+}
+
+void spacecraft::resolveSurfaceImpact()
+{
+    // --- Exclude existing surface contact ---
+
+    if (surfaceContactState_ == SurfaceContactState::SurfaceBound)
+    {
+        return;
+    }
+
+    // --- Evaluate geometric surface contact ---
+
+    if (!hasGeometricSurfaceContact())
+    {
+        return;
+    }
+
+    // --- Resolve translational impact ---
+
+    const SurfaceImpactResult impact =
+        surfaceContactModel_.resolveImpact(
+            MCI_getPosition(),
+            MCI_getVelocity(),
+            EnvironmentConfig::moonAngularVelocity(),
+            getTotalMass(),
+            environmentConfig_.radiusMoon
+            );
+
+    // --- Exclude stationary and separating motion ---
+
+    if (!impact.impactResolved)
+    {
+        return;
+    }
+
+    // --- Commit post-impact state ---
+
+    setPosition(impact.contactPosition);
+    setVelocity(impact.postImpactVelocity);
+
+    // --- Establish rotational surface constraint ---
+
+    const Eigen::Vector3d SBF_angularVelocity = IB_getOrientation().normalized().conjugate() * EnvironmentConfig::moonAngularVelocity();
+
+    setAngularVelocity(SBF_angularVelocity);
+
+    // --- Apply impact-induced structural damage ---
+
+    applyLandingDamage(impact.normalImpactSpeed);
+
+    // --- Establish surface contact ---
+
+    surfaceContactState_ = SurfaceContactState::SurfaceBound;
+}
+
+TranslationalForces spacecraft::computeExternalForces(double mass) const
+{
+    TranslationalForces forces;
+
+    // --- Compute local gravitational acceleration ---
+
+    const Eigen::Vector3d MCI_gravityAcceleration = physics_->computeGravityAcceleration(MCI_getPosition());
+
+    // --- Compute gravitational force ---
+
+    forces.gravity = mass * MCI_gravityAcceleration;
+
+    // --- Transform propulsion force from SBF to MCI ---
+
+    forces.thrust = coordTransf_.GenSBFtoMCI(requestTotalThrust(), simFrameContext_.SBF_Frame);
+
+    return forces;
+}
+
+void spacecraft::updateKinematics(double dt)
+{
+    // --- Evaluate existing surface contact ---
+
+    if (surfaceContactState_ == SurfaceContactState::SurfaceBound)
+    {
+        if (updateSurfaceBoundKinematics(dt))
+        {
+            return;
+        }
+
+        // --- Surface contact lost ---
+
+        surfaceContactState_ = SurfaceContactState::FreeFlight;
+    }
+
+    // --- Propagate unconstrained flight dynamics ---
+
+    updateMovementData(dt);
+
+    // --- Resolve newly occurring surface impacts ---
+
+    resolveSurfaceImpact();
+}
+
 void spacecraft::updateMovementData(double dt)
 {
     // --- Pre-Checks ---
@@ -96,22 +276,14 @@ void spacecraft::updateMovementData(double dt)
         return;
     }
 
-    // --- Compute acceleration ---
-    Eigen::Vector3d MCI_total_Thrust = coordTransf_.GenSBFtoMCI(requestTotalThrust(), simFrameContext_.SBF_Frame);
+    // --- Retrieve current spacecraft state ---
+    const double mass = getTotalMass();
 
-    std::cout << "MCI_total_Thrust \n"
-              << "\n X: " << MCI_total_Thrust.x()
-              << "\n Y: " << MCI_total_Thrust.y()
-              << "\n Z: " << MCI_total_Thrust.z()
-              << std::endl;
+    // --- Compute external translational forces ---
+    const TranslationalForces forces = computeExternalForces(mass);
 
-    Eigen::Vector3d MCI_acceleration = physics_->computeAcc(MCI_getPosition(), MCI_getVelocity(), getTotalMass(), MCI_total_Thrust);
-
-    std::cout << "MCI_acceleration \n"
-              << "\n X: " << MCI_acceleration.x()
-              << "\n Y: " << MCI_acceleration.y()
-              << "\n Z: " << MCI_acceleration.z()
-              << std::endl;
+    // --- Compute total translational acceleration ---
+    const Eigen::Vector3d MCI_acceleration = physics_->computeAccelerationFromForces(forces, mass);
 
     // --- Compute velocity ---
     Eigen::Vector3d MCI_velocity = physics_->computeVel(MCI_getVelocity(), MCI_acceleration, dt);
@@ -166,7 +338,7 @@ void spacecraft::updateMovementData(double dt)
     // --- TODO: Update total mass ---
     // ...
 
-    updateGLoad(MCI_acceleration, environmentConfig_.moonGravityVec);
+    updateGLoad(MCI_acceleration, forces.gravity / mass);
 
     // --- Commit to state vector ---
     setVelocity(MCI_velocity);
@@ -176,12 +348,84 @@ void spacecraft::updateMovementData(double dt)
     //setGload(GLoad);
 }
 
-void spacecraft::updateMovementDataToZero(double dt)
+bool spacecraft::updateSurfaceBoundKinematics(double dt)
 {
-    Eigen::Vector3d zeroVector = {0.0, 0.0, 0.0};
-    // --- Commit to state vector ---
-    setVelocity(zeroVector);
-    updateGLoad(zeroVector, environmentConfig_.moonGravityVec);
+    // --- Retrieve current spacecraft mass ---
+
+    const double mass = getTotalMass();
+
+    // --- Compute external translational forces ---
+
+    TranslationalForces forces = computeExternalForces(mass);
+
+    // --- Retrieve lunar angular velocity ---
+
+    const Eigen::Vector3d moonAngularVelocity = EnvironmentConfig::moonAngularVelocity();
+
+    // --- Evaluate surface reaction force ---
+
+    const SurfaceContactResult contact =
+        surfaceContactModel_.computeReactionForce(
+            MCI_getPosition(),
+            forces.total(),
+            moonAngularVelocity,
+            mass
+            );
+
+    // --- Evaluate contact loss ---
+
+    if (!contact.contactMaintained)
+    {
+        return false;
+    }
+
+    // --- Apply surface reaction force ---
+
+    forces.contact = contact.reactionForce;
+
+    // --- Compute total translational acceleration ---
+
+    const Eigen::Vector3d MCI_acceleration = physics_->computeAccelerationFromForces(forces, mass);
+
+    // --- Update accelerometer measurement ---
+
+    updateGLoad(MCI_acceleration, forces.gravity / mass);
+
+    // --- Propagate position with lunar rotation ---
+
+    const Eigen::AngleAxisd lunarRotation(
+        EnvironmentConfig::moonRotationRate * dt,
+        Eigen::Vector3d::UnitZ()
+        );
+
+    // --- Enforce radial surface constraint ---
+
+    const Eigen::Vector3d MCI_position =
+        environmentConfig_.radiusMoon *
+        (lunarRotation * MCI_getPosition()).normalized();
+
+    // --- Compute inertial surface velocity ---
+
+    const Eigen::Vector3d MCI_velocity = moonAngularVelocity.cross(MCI_position);
+
+    // --- Propagate attitude with lunar rotation ---
+
+    const Eigen::Quaterniond lunarRotationQuaternion(lunarRotation);
+
+    const Eigen::Quaterniond IB_orientation = (lunarRotationQuaternion * IB_getOrientation()).normalized();
+
+    // --- Transform lunar angular velocity into SBF ---
+
+    const Eigen::Vector3d SBF_angularVelocity = IB_orientation.conjugate() * moonAngularVelocity;
+
+    // --- Commit translational and rotational state ---
+
+    setPosition(MCI_position);
+    setVelocity(MCI_velocity);
+    setOrientation(IB_orientation);
+    setAngularVelocity(SBF_angularVelocity);
+
+    return true;
 }
 
 void spacecraft::updateFrames(double t)
@@ -218,11 +462,7 @@ void spacecraft::updateFrames(double t)
 
 void spacecraft::updateGLoad(const Eigen::Vector3d& totalAcceleration, const Eigen::Vector3d& gravityAcceleration)
 {
-    bool isLanded = false;
-
-    if (spacecraftState_ == SpacecraftState::Landed) isLanded = true;
-
-    GLoad = physics_->computeGLoad(totalAcceleration, environmentConfig_.moonGravityVec, isLanded);
+    GLoad = physics_->computeGLoad(totalAcceleration, gravityAcceleration);
 }
 
 void spacecraft::setSpacecraftState(SpacecraftState newState)
@@ -289,49 +529,35 @@ spacecraft::~spacecraft()
 
 void spacecraft::updateStep(double dt)
 {
-    // Update time systems are running
+    // --- Advance simulation time ---
+
     time += dt;
 
-    // Update propulsion systems
+    // --- Update propulsion systems ---
+
     thrustOrchestration.updatePropulsion(dt);
 
-    // Update Movement data (dynamics state) due to spacecraft state
-    switch (spacecraftState_)
-    {
-    case SpacecraftState::Operational:
-        updateMovementData(dt);
-        break;
+    // --- Propagate spacecraft kinematics ---
 
-    case SpacecraftState::Landed:
-        // Translation disabled, rotation optional
-        updateMovementDataToZero(dt);
-        thrustOrchestration.shutDownAllEngines();
-        break;
+    updateKinematics(dt);
 
-    case SpacecraftState::Crashed:
-        // Freeze kinematics, allow logging
-        break;
+    // --- Update derived reference frames ---
 
-    case SpacecraftState::Destroyed:
-        thrustOrchestration.shutDownAllEngines();
-
-        updateMovementDataToZero(dt);
-        break;
-    }
-
-    // --- Derive all frame representations from the thruth state---
     updateFrames(time);
 
-    // Apply landing damage
-    if (state_.MCI_Position.norm() <= environmentConfig_.radiusMoon)
-    {
-        applyLandingDamage(std::abs(simFrameContext_.ENU_State.velocity.z()));
-    }
+    // --- Evaluate structural integrity ---
 
-    // Update integrity
     updateSpacecraftIntegrity();
 
-    // Update mass data
+    // --- Enforce operational propulsion restrictions ---
+
+    if (!isPropulsionCommandAllowed())
+    {
+        thrustOrchestration.shutDownAllEngines();
+    }
+
+    // --- Update total spacecraft mass ---
+
     updateTotalMassOnFuelReduction(spacecraftConfig_.emptyMass, requestTotalFuelMass());
 }
 
@@ -357,7 +583,7 @@ void spacecraft::updateSpacecraftIntegrity()
     }
 
     // 3. Successful touchdown
-    if (MCI_getPosition().norm() <= environmentConfig_.radiusMoon)
+    if (surfaceContactState_ == SurfaceContactState::SurfaceBound)
     {
         spacecraftState_ = SpacecraftState::Landed;
         return;
@@ -369,22 +595,36 @@ void spacecraft::updateSpacecraftIntegrity()
 
 void spacecraft::setMainEngineThrust(const double &targetThrustInPercentage)
 {
-    (getSpacecraftState() == SpacecraftState::Operational) ? thrustOrchestration.setTargetThrustInPercentage(EngineType::MainEngine, targetThrustInPercentage) : thrustOrchestration.setTargetThrustInPercentage(EngineType::MainEngine, 0.0);
+    const double permittedCommand = isPropulsionCommandAllowed() ? targetThrustInPercentage : 0.0;
+
+    thrustOrchestration.setTargetThrustInPercentage(EngineType::MainEngine, permittedCommand);
 }
 
 void spacecraft::setTargetRCSThrust(const Eigen::Vector3d &targetThrustInPercentage, const EngineType &engineType)
 {
+    const Eigen::Vector3d permittedCommand = isPropulsionCommandAllowed() ? targetThrustInPercentage : Eigen::Vector3d::Zero();
+
     if (engineType == EngineType::RCS_translation)
     {
-        (getSpacecraftState() == SpacecraftState::Operational) ? thrustOrchestration.setTargetThrustInPercentage(EngineType::RCS_translation, 0.0, targetThrustInPercentage) : thrustOrchestration.setTargetThrustInPercentage(EngineType::RCS_translation, 0.0, {0.0, 0.0, 0.0});
+        thrustOrchestration.setTargetThrustInPercentage(
+            EngineType::RCS_translation,
+            0.0,
+            permittedCommand
+            );
     }
     else if (engineType == EngineType::RCS_rotation)
     {
-        (getSpacecraftState() == SpacecraftState::Operational) ? thrustOrchestration.setRCSRotationTargetThrustInPercentage(targetThrustInPercentage, spacecraftConfig_.centerOfMass) : thrustOrchestration.setRCSRotationTargetThrustInPercentage({0.0, 0.0, 0.0}, spacecraftConfig_.centerOfMass);
+        thrustOrchestration.setRCSRotationTargetThrustInPercentage(
+            permittedCommand,
+            spacecraftConfig_.centerOfMass
+            );
     }
     else
     {
-        std::cerr << "Engine type <" << engineTypeToString(engineType) << "> does not match any configured engine Type!" << std::endl;
+        std::cerr << "Engine type <"
+                  << engineTypeToString(engineType)
+                  << "> does not match any configured engine type!"
+                  << std::endl;
     }
 }
 

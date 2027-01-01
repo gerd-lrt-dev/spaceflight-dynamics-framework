@@ -3,24 +3,27 @@
 //******************************************************
 //************* PUBLIC *********************************
 //******************************************************
-Eigen::Vector3d BasicMoonGravityModel::computeAcceleration(const Eigen::Vector3d& pos, const Eigen::Vector3d& vel, double mass, const Eigen::Vector3d& thrust) const
+
+Eigen::Vector3d BasicMoonGravityModel::computeGravityAcceleration(const Eigen::Vector3d& position) const
 {
-    Eigen::Vector3d gravity = calcAccelerationAlignedToCenterOfMoon(pos);
-    Eigen::Vector3d thrustAcc = thrust/mass;
-    return gravity + thrustAcc;
+    const double rNorm = position.norm();
+    const double r3 = rNorm * rNorm * rNorm;
+
+    return -position * (configData.muMoon / r3);
 }
 
-//******************************************************
-//************* PRIVATE ********************************
-//******************************************************
-Eigen::Vector3d BasicMoonGravityModel::calcAccelerationAlignedToCenterOfMoon(const Eigen::Vector3d& pos) const
+Eigen::Vector3d BasicMoonGravityModel::computeAcceleration(
+    const Eigen::Vector3d& pos,
+    const Eigen::Vector3d& vel,
+    double mass,
+    const Eigen::Vector3d& thrust
+    ) const
 {
-    //Eigen::Vector3d dir = pos.normalized();
-    //double r = pos.norm();
+    const Eigen::Vector3d gravityAcceleration =
+        computeGravityAcceleration(pos);
 
-    Eigen::Vector3d r       = pos;
-    double rNorm    = r.norm();
-    double r3       = rNorm * rNorm * rNorm;
+    const Eigen::Vector3d thrustAcceleration =
+        thrust / mass;
 
-    return - r * (configData.muMoon / (r3));
+    return gravityAcceleration + thrustAcceleration;
 }

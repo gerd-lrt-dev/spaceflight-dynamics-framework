@@ -104,6 +104,9 @@ add_library(moonlander_backend
     include/Physics/iPhysicsModel.h
     include/Physics/rigidBodyRotationalModel.h
     include/Physics/iRotationalPhysicsModel.h
+    include/Physics/translationalForces.h
+    include/Physics/surfaceContactModel.h
+    src/Physics/surfaceContactModel.cpp
 
     # =========================================================================
     # Sensor Models

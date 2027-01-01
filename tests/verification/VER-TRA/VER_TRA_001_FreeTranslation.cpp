@@ -4,12 +4,18 @@
 #include "Integrators/eulerIntegrator.h"
 
 #include <memory>
+#include <eigen3/Eigen/Dense>
 
 // Dummy classes
 
 class ZeroAccelerationModel : public IPhysicsModel{
 public:
     Eigen::Vector3d computeAcceleration(const Eigen::Vector3d&, const Eigen::Vector3d&, double, const Eigen::Vector3d&) const override
+    {
+        return Eigen::Vector3d::Zero();
+    }
+
+    Eigen::Vector3d computeGravityAcceleration(const Eigen::Vector3d&) const override
     {
         return Eigen::Vector3d::Zero();
     }
@@ -25,7 +31,7 @@ public:
 
 class DummySensor : public ISensor{
 public:
-    double computeGLoad(const Eigen::Vector3d&, const Eigen::Vector3d&, bool) const override
+    double computeGLoad(const Eigen::Vector3d&, const Eigen::Vector3d&) const override
     {
         return 0.0;
     }

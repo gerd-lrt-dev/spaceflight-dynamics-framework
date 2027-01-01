@@ -1,6 +1,7 @@
 #include "Coordinates/coordinateTransformer.h"
 
 #include <cmath>
+#include "environmentConfig.h"
 
 // Default and trivial Constructor & Destructor
 CoordinateTransformer::CoordinateTransformer() {}
@@ -17,7 +18,7 @@ CoordinateTransformer::State CoordinateTransformer::MCItoMCMF(
     double t) const
 {
     const double theta =
-        MOON_ROTATION_RATE * t;
+        EnvironmentConfig::moonRotationRate * t;
 
     Eigen::Quaterniond q(
         std::cos(theta * 0.5),
@@ -28,11 +29,7 @@ CoordinateTransformer::State CoordinateTransformer::MCItoMCMF(
 
     Eigen::Quaterniond qInv = q.inverse();
 
-    Eigen::Vector3d omega(
-        0.0,
-        0.0,
-        MOON_ROTATION_RATE
-        );
+    Eigen::Vector3d omega = EnvironmentConfig::moonAngularVelocity();
 
     State fixed;
 
@@ -49,7 +46,7 @@ CoordinateTransformer::State CoordinateTransformer::MCMFtoMCI(
     double t) const
 {
     const double theta =
-        MOON_ROTATION_RATE * t;
+        EnvironmentConfig::moonRotationRate * t;
 
     Eigen::Quaterniond q(
         std::cos(theta * 0.5),
@@ -58,11 +55,7 @@ CoordinateTransformer::State CoordinateTransformer::MCMFtoMCI(
         std::sin(theta * 0.5)
         );
 
-    Eigen::Vector3d omega(
-        0.0,
-        0.0,
-        MOON_ROTATION_RATE
-        );
+    Eigen::Vector3d omega = EnvironmentConfig::moonAngularVelocity();
 
     State inertial;
 

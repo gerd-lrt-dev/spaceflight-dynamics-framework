@@ -29,15 +29,17 @@ public:
     {
         return Eigen::Vector3d::Zero();
     }
+
+    Eigen::Vector3d computeGravityAcceleration(const Eigen::Vector3d&) const override
+    {
+        return Eigen::Vector3d::Zero();
+    }
 };
 
 class DummySensor : public ISensor
 {
 public:
-    double computeGLoad(
-        const Eigen::Vector3d&,
-        const Eigen::Vector3d&,
-        bool) const override
+    double computeGLoad(const Eigen::Vector3d&, const Eigen::Vector3d&) const override
     {
         return 0.0;
     }
