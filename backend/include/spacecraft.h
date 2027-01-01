@@ -106,6 +106,20 @@ private:
     void setDefaultValues();
 
     /**
+     * @brief Initializes the physical surface contact state
+     *        from the initial spacecraft kinematics.
+     *
+     * @details
+     * Detects spacecraft initialized at rest relative
+     * to the rotating lunar surface and establishes
+     * translational and rotational surface constraints.
+     *
+     * No impact impulse or landing damage is generated
+     * during stationary surface initialization.
+     */
+    void initializeSurfaceContactState();
+
+    /**
      * @brief Initializes all mission-dependent reference frames.
      *
      * This method constructs the static mission reference data required for

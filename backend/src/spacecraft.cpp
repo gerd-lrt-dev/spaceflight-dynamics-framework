@@ -46,6 +46,11 @@ void spacecraft::setDefaultValues()
         state_.MCI_Position = initialMCI.position;
         state_.MCI_Velocity = initialMCI.velocity;
     }
+
+    // --- Initialize physical surface contact state ---
+
+    initializeSurfaceContactState();
+
     // ---------------------------------------------------------
     // Spacecraft body-frame origin
     // ---------------------------------------------------------
@@ -72,6 +77,57 @@ void spacecraft::setDefaultValues()
     //double m0 = totalMass;
 
     //std::vector<double> thrust = compute_optimization(h0, v0, m0, 0.5);
+}
+
+void spacecraft::initializeSurfaceContactState()
+{
+    // --- Reset physical contact state ---
+
+    surfaceContactState_ = SurfaceContactState::FreeFlight;
+
+    // --- Define numerical tolerances ---
+
+    constexpr double positionTolerance = 1.0e-8; // [m]
+    constexpr double velocityTolerance = 1.0e-10; // [m/s]
+
+    // --- Evaluate initial surface proximity ---
+
+    if (std::abs(MCI_getPosition().norm() - environmentConfig_.radiusMoon) > positionTolerance)
+    {
+        return;
+    }
+
+    // --- Retrieve lunar angular velocity ---
+
+    const Eigen::Vector3d moonAngularVelocity = EnvironmentConfig::moonAngularVelocity();
+
+    // --- Compute surface velocity ---
+
+    const Eigen::Vector3d surfaceVelocity = moonAngularVelocity.cross(MCI_getPosition());
+
+    // --- Evaluate relative velocity ---
+
+    const Eigen::Vector3d relativeVelocity = MCI_getVelocity() - surfaceVelocity;
+
+    if (relativeVelocity.norm() > velocityTolerance)
+    {
+        return;
+    }
+
+    // --- Establish translational surface constraint ---
+
+    const Eigen::Vector3d contactPosition = environmentConfig_.radiusMoon * MCI_getPosition().normalized();
+
+    setPosition(contactPosition);
+    setVelocity(moonAngularVelocity.cross(contactPosition));
+
+    // --- Establish rotational surface constraint ---
+
+    setAngularVelocity(IB_getOrientation().normalized().conjugate() * moonAngularVelocity);
+
+    // --- Establish initial surface contact ---
+
+    surfaceContactState_ = SurfaceContactState::SurfaceBound;
 }
 
 void spacecraft::initializeMissionFrames(double t0)
