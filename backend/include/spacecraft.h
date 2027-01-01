@@ -209,6 +209,28 @@ private:
     [[nodiscard]] TranslationalForces computeExternalForces(double mass) const;
 
     /**
+     * @brief Updates spacecraft kinematics according to
+     *        the current physical surface contact state.
+     *
+     * @details
+     * Selects between unconstrained flight dynamics and
+     * surface-bound kinematics.
+     *
+     * If surface contact cannot be maintained, the
+     * spacecraft transitions to free flight and is
+     * propagated within the current simulation step.
+     *
+     * Newly occurring surface impacts are resolved
+     * following free-flight propagation.
+     *
+     * @param dt Simulation time step [s].
+     *
+     * @note Physical contact transitions are independent
+     *       of structural integrity and operational state.
+     */
+    void updateKinematics(double dt);
+
+    /**
      * @brief Updates all dynamic movement-related data of the spacecraft.
      *
      * This function evaluates all relevant physical models affecting the spacecraft

@@ -143,6 +143,12 @@ void spacecraft::resolveSurfaceImpact()
     setPosition(impact.contactPosition);
     setVelocity(impact.postImpactVelocity);
 
+    // --- Establish rotational surface constraint ---
+
+    const Eigen::Vector3d SBF_angularVelocity = IB_getOrientation().normalized().conjugate() * EnvironmentConfig::moonAngularVelocity();
+
+    setAngularVelocity(SBF_angularVelocity);
+
     // --- Apply impact-induced structural damage ---
 
     applyLandingDamage(impact.normalImpactSpeed);
@@ -169,6 +175,31 @@ TranslationalForces spacecraft::computeExternalForces(double mass) const
     forces.thrust = coordTransf_.GenSBFtoMCI(requestTotalThrust(), simFrameContext_.SBF_Frame);
 
     return forces;
+}
+
+void spacecraft::updateKinematics(double dt)
+{
+    // --- Evaluate existing surface contact ---
+
+    if (surfaceContactState_ == SurfaceContactState::SurfaceBound)
+    {
+        if (updateSurfaceBoundKinematics(dt))
+        {
+            return;
+        }
+
+        // --- Surface contact lost ---
+
+        surfaceContactState_ = SurfaceContactState::FreeFlight;
+    }
+
+    // --- Propagate unconstrained flight dynamics ---
+
+    updateMovementData(dt);
+
+    // --- Resolve newly occurring surface impacts ---
+
+    resolveSurfaceImpact();
 }
 
 void spacecraft::updateMovementData(double dt)
