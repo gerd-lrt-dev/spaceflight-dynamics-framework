@@ -528,49 +528,35 @@ spacecraft::~spacecraft()
 
 void spacecraft::updateStep(double dt)
 {
-    // Update time systems are running
+    // --- Advance simulation time ---
+
     time += dt;
 
-    // Update propulsion systems
+    // --- Update propulsion systems ---
+
     thrustOrchestration.updatePropulsion(dt);
 
-    // Update Movement data (dynamics state) due to spacecraft state
-    switch (spacecraftState_)
-    {
-    case SpacecraftState::Operational:
-        updateMovementData(dt);
-        break;
+    // --- Propagate spacecraft kinematics ---
 
-    case SpacecraftState::Landed:
-        // Translation disabled, rotation optional
-        updateMovementDataToZero(dt);
-        thrustOrchestration.shutDownAllEngines();
-        break;
+    updateKinematics(dt);
 
-    case SpacecraftState::Crashed:
-        // Freeze kinematics, allow logging
-        break;
+    // --- Update derived reference frames ---
 
-    case SpacecraftState::Destroyed:
-        thrustOrchestration.shutDownAllEngines();
-
-        updateMovementDataToZero(dt);
-        break;
-    }
-
-    // --- Derive all frame representations from the thruth state---
     updateFrames(time);
 
-    // Apply landing damage
-    if (hasGeometricSurfaceContact())
-    {
-        applyLandingDamage(std::abs(simFrameContext_.ENU_State.velocity.z()));
-    }
+    // --- Evaluate structural integrity ---
 
-    // Update integrity
     updateSpacecraftIntegrity();
 
-    // Update mass data
+    // --- Enforce operational propulsion restrictions ---
+
+    if (spacecraftState_ != SpacecraftState::Operational)
+    {
+        thrustOrchestration.shutDownAllEngines();
+    }
+
+    // --- Update total spacecraft mass ---
+
     updateTotalMassOnFuelReduction(spacecraftConfig_.emptyMass, requestTotalFuelMass());
 }
 
@@ -596,7 +582,7 @@ void spacecraft::updateSpacecraftIntegrity()
     }
 
     // 3. Successful touchdown
-    if (hasGeometricSurfaceContact())
+    if (surfaceContactState_ == SurfaceContactState::SurfaceBound)
     {
         spacecraftState_ = SpacecraftState::Landed;
         return;
