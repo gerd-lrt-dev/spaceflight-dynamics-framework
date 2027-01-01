@@ -428,14 +428,6 @@ bool spacecraft::updateSurfaceBoundKinematics(double dt)
     return true;
 }
 
-void spacecraft::updateMovementDataToZero(double dt)
-{
-    Eigen::Vector3d zeroVector = {0.0, 0.0, 0.0};
-    // --- Commit to state vector ---
-    setVelocity(zeroVector);
-    updateGLoad(zeroVector, environmentConfig_.moonGravityVec);
-}
-
 void spacecraft::updateFrames(double t)
 {
     // --- MCI  ---

@@ -309,14 +309,6 @@ private:
     [[nodiscard]] bool updateSurfaceBoundKinematics(double dt);
 
     /**
-     * @brief Updates all dynamic movement-related data of the spacecraft to zero
-     * @param dt
-     *
-     * Function is used for landed or crashed states
-     */
-    void updateMovementDataToZero(double dt);
-
-    /**
      * @brief Updates all derived coordinate frame representations of the spacecraft state.
      *
      * This method computes the current spacecraft state expressed in all supported
