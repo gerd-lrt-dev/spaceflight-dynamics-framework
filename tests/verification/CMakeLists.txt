@@ -2,6 +2,7 @@ add_executable(
     verification_tests
 
     VER-TRA/VER_TRA_001_FreeTranslation.cpp
+    VER-TRA/VER_TRA_002_SurfaceContact.cpp
 
     VER-ROT/VER_ROT_001_AxisTorque.cpp
     VER-ROT/VER_ROT_002_GyroscopicDerivative.cpp
